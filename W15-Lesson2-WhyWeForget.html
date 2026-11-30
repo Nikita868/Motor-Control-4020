@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Why We Forget</title>
+<!--
+  HLSC 4025 · Memory · Lesson 2 of 3 — Why We Forget
+  Shared design system (teal/gold). Screens are <section data-screen>; engine + interactives in <script>.
+  Demos: "Find the target" (Adams & Dijkstra-style positioning with count-backward delay), visuomotor rotation (A–B–A interference).
+-->
+<style>
+  :root{
+    --ink:#2c3e50; --muted:#7a8a99; --line:#e6eaee; --bg:#ffffff;
+    --page:#f5f7f9; --accent:#1a7f8e; --accent-dark:#146470;
+    --accent-soft:#e8f4f6; --gold:#e0a458; --shadow:0 2px 18px rgba(40,60,80,.08);
+    --radius:8px; --ok:#2e8b57; --bad:#d1495b; --slate:#3d5a80;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);background:var(--page);line-height:1.6;-webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;min-height:100vh}
+  img{max-width:100%;display:block}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  .topbar{background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:60;
+    display:flex;align-items:center;gap:14px;padding:0 22px;height:56px;flex:none}
+  .crumb{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crumb b{color:var(--ink)}
+  .screen-count{margin-left:auto;font-size:12.5px;color:var(--muted);font-weight:700;white-space:nowrap}
+  .progress-track{position:absolute;left:0;bottom:-1px;height:3px;width:100%;background:var(--line)}
+  .progress-fill{height:100%;width:0;background:var(--accent);transition:width .45s cubic-bezier(.4,0,.2,1)}
+
+  .stage{flex:1;display:flex;flex-direction:column}
+  .screen{display:none;flex:1;animation:slidein .38s cubic-bezier(.2,.7,.3,1)}
+  .screen.active{display:flex;flex-direction:column;justify-content:center}
+  @keyframes slidein{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){.screen{animation:none}*{transition:none!important}}
+
+  .inner{max-width:800px;margin:auto;width:100%;padding:38px 30px 30px}
+  .eyebrow{font-size:11.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+  h1{font-size:36px;line-height:1.14;font-weight:800;letter-spacing:-.6px;margin-bottom:14px}
+  h2{font-size:27px;line-height:1.2;font-weight:800;letter-spacing:-.3px;margin-bottom:14px}
+  h3{font-size:18px;font-weight:750;margin:18px 0 8px}
+  p{font-size:16.5px;color:#3d4d5c;margin-bottom:14px}
+  strong{color:var(--ink);font-weight:700}
+  ul.plain{margin:4px 0 14px 22px}
+  ul.plain li{font-size:15.5px;color:#3d4d5c;margin-bottom:6px}
+
+  .card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:34px 38px;margin-bottom:20px}
+  @media(max-width:640px){.card{padding:24px 18px}.inner{padding:26px 14px 20px}h1{font-size:27px}h2{font-size:22px}}
+
+  .callout{border-left:4px solid var(--gold);background:#fdf9f1;padding:17px 20px;border-radius:0 8px 8px 0;margin:16px 0}
+  .callout p{margin:0;font-size:15.5px;color:#5a4a2e}
+  .callout p+p{margin-top:8px}
+  .callout .clabel{font-weight:800;color:#b9802f;font-size:11.5px;letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:5px}
+  .callout.why{border-left-color:var(--accent);background:var(--accent-soft)}
+  .callout.why p{color:#245a63}
+  .callout.why .clabel{color:var(--accent-dark)}
+
+  /* title */
+  .title-screen{position:relative;flex:1;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(140deg,#15414c,#1a7f8e 70%);color:#fff;text-align:center;padding:60px 30px}
+  .title-inner{position:relative;z-index:2;max-width:680px}
+  .title-inner .eyebrow{color:#bfe3e8}
+  .title-inner h1{color:#fff}
+  .title-inner p{color:#dbe7ec;font-size:17px}
+  .title-meta{margin-top:22px;display:flex;gap:20px;justify-content:center;flex-wrap:wrap;font-size:13.5px;color:#cfe0e5}
+  .title-meta span{display:flex;align-items:center;gap:7px}
+  .title-inner p.title-ai{margin-top:30px;padding-top:18px;border-top:1px solid rgba(255,255,255,.16);font-size:11px;line-height:1.55;color:#a7c6cc;max-width:560px;margin-left:auto;margin-right:auto}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+
+  /* objectives */
+  .obj-list{list-style:none;margin-top:6px}
+  .obj-list li{display:flex;gap:13px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .obj-list li:last-child{border-bottom:none}
+  .obj-num{flex:none;width:27px;height:27px;border-radius:50%;background:var(--accent-soft);color:var(--accent-dark);
+    font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+  .obj-list span.txt{font-size:15.8px;color:#3d4d5c}
+
+  /* definition quote + memory map */
+  .defquote{border:1px solid #cfe6ea;background:var(--accent-soft);border-radius:12px;padding:20px 24px;margin:6px 0 18px;text-align:center}
+  .defquote .dq-text{font-size:20px;font-weight:700;color:var(--accent-dark);line-height:1.4}
+  .defquote .dq-src{font-size:12.5px;color:#5a8088;margin-top:8px;font-weight:600}
+    .fig-cap{font-size:12.5px;color:var(--muted);text-align:center;margin-top:9px;line-height:1.5}
+
+  .memmap{margin:10px 0 4px}
+  .memmap svg{width:100%;height:auto;display:block}
+  /* buttons */
+  .sbtn{border:none;border-radius:8px;font-family:inherit;font-weight:700;font-size:14.5px;padding:11px 20px;cursor:pointer;transition:.15s}
+  .sbtn.primary{background:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(26,127,142,.28)}
+  .sbtn.primary:hover:not(:disabled){background:var(--accent-dark)}
+  .sbtn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted)}
+  .sbtn.ghost:hover:not(:disabled){color:var(--ink);background:var(--page)}
+  .sbtn:disabled{opacity:.45;cursor:not-allowed}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+
+  /* ---------- Copy me! ---------- */
+  .movekey{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0 16px}
+  .movekey div{text-align:center;font-size:11px;font-weight:700;color:#5a6a78;line-height:1.25}
+  .movekey svg{width:100%;max-width:56px;height:auto;margin:0 auto 3px;display:block}
+  @media(max-width:600px){.movekey{grid-template-columns:repeat(4,1fr)}}
+  .cm{border:1px solid var(--line);border-radius:12px;background:#fafbfc;padding:18px;margin:12px 0}
+  .cm-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .cm-round{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--accent-dark)}
+  .cm-prog{display:flex;gap:5px;flex-wrap:wrap}
+  .cm-prog span{width:11px;height:11px;border-radius:50%;background:#dfe6ea}
+  .cm-prog span.on{background:var(--accent)}
+  .cm-stage{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .cm-chunk{position:absolute;top:10px;left:0;right:0;text-align:center;font-weight:800;font-size:15px;color:#9c6a1c;min-height:22px}
+  .cm-fig svg{height:180px;width:auto;display:block}
+  .cm-msg{font-size:15px;color:#3d4d5c;text-align:center;margin-top:12px;min-height:24px}
+  .cm-big{font-size:46px;font-weight:800;color:var(--accent-dark)}
+  .cm-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .cm-btn{border:1px solid #cfe6ea;background:#fff;border-radius:9px;padding:6px 4px 7px;font-family:inherit;font-size:12px;font-weight:700;color:#245a63;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:.12s}
+  .cm-btn svg{height:54px;width:auto}
+  .cm-btn:hover:not(:disabled){background:var(--accent-soft);border-color:var(--accent)}
+  .cm-btn:disabled{opacity:.4;cursor:not-allowed}
+  .cm-ans{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px;min-height:30px}
+  .cm-chip{display:inline-flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:700;color:#3d4d5c;min-width:58px}
+  .cm-chip b{font-size:10px;color:var(--muted)}
+  .cm-chip.ok{border-color:#9fd3b6;background:#eafaf1;color:#1d6b47}
+  .cm-chip.no{border-color:#eab0b6;background:#fdeeee;color:#a3403c}
+  .cm-chip small{font-weight:600;font-size:10px;color:#6b7a87}
+  .cm-table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13.5px;background:#fff}
+  .cm-table th,.cm-table td{border:1px solid var(--line);padding:7px 10px;text-align:left}
+  .cm-table th{background:var(--accent-soft);color:var(--accent-dark);font-size:12px}
+  .cm-table td.sc{font-weight:800;white-space:nowrap}
+  .cm-bar{height:9px;border-radius:5px;background:var(--accent);min-width:2px}
+  .cm-table tr.chunked td{background:#fffaf2}
+  .cm-table tr.chunked .cm-bar{background:var(--gold)}
+  .cm-result{margin-top:14px;font-size:14.5px;color:#245a63;background:var(--accent-soft);border:1px solid #cfe6ea;border-radius:9px;padding:12px 15px}
+
+  /* stats */
+  .statrow{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+  @media(max-width:560px){.statrow{grid-template-columns:1fr}}
+  .stat{border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center;background:#fafbfc}
+  .stat .st-n{font-size:34px;font-weight:800;color:var(--accent-dark);line-height:1.1}
+  .stat .st-l{font-size:13.5px;color:#5a6a78;margin-top:4px}
+  .stat.gold .st-n{color:#b9802f}
+  .yourscore{border:1px dashed #a9d4d9;border-radius:10px;background:#f6fcfc;padding:12px 15px;font-size:14.5px;color:#245a63;margin-bottom:14px}
+
+  /* flip answer card */
+  .flipans{--famin:150px;background:none;border:0;padding:0;font-family:inherit;cursor:pointer;perspective:1400px;width:100%;display:block;margin:14px 0}
+  .flipans .fa-inner{position:relative;display:block;width:100%;min-height:var(--famin);transition:transform .55s;transform-style:preserve-3d}
+  .flipans.flipped .fa-inner{transform:rotateY(180deg)}
+  .fa-back{position:relative;display:block;box-sizing:border-box;min-height:var(--famin);padding:20px 24px;border-radius:11px;-webkit-backface-visibility:hidden;backface-visibility:hidden;transform:rotateY(180deg);background:#fdf3e0;border:1px solid #e0a458;color:#5a3d12;font-size:14px;line-height:1.6;text-align:left}
+  .fa-back strong{color:#9c6a1c}
+  .fa-front{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding:20px 24px;border-radius:11px;-webkit-backface-visibility:hidden;backface-visibility:hidden;background:linear-gradient(135deg,#15414c,#1a7f8e);color:#fff;text-align:center}
+  .fa-front .fa-optbadge{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.2);color:#eaf6f8;border-radius:20px;padding:3px 11px;margin-bottom:10px}
+  .fa-front .fa-q{font-size:15px;font-weight:800}
+  .fa-front .fa-hint{font-size:12px;opacity:.85;margin-top:8px}
+  .fa-front .fa-hint::before{content:"\21BB  "}
+  .flipgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .flipgrid .flipans{margin:6px 0}
+  @media(max-width:600px){.flipgrid{grid-template-columns:1fr}}
+
+  /* study bar */
+  .studybar{display:flex;flex-wrap:wrap;gap:8px 20px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:0 8px 8px 0;background:#fafbfc;padding:12px 16px;margin:14px 0;font-size:13px}
+  .studybar .sb-item{display:flex;flex-direction:column}
+  .studybar .sb-k{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .studybar .sb-v{font-weight:700;color:var(--ink)}
+
+  /* click-to-reveal table */
+  .rtable{width:100%;border-collapse:separate;border-spacing:8px;margin:10px 0}
+  .rtable .rt-head{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding-bottom:2px;text-align:center}
+  .rtable .rt-src{font-weight:800;color:var(--ink);font-size:13.5px;vertical-align:middle;padding-right:4px}
+  .rt-wm{color:var(--accent-dark)} .rt-ltm{color:#b9802f}
+  .rcell{border:1.5px dashed #cdd8df;border-radius:9px;padding:11px 13px;background:#fafbfc;cursor:pointer;font-size:13.6px;line-height:1.5;color:#8a97a2;transition:.14s;vertical-align:top;text-align:center;width:42%}
+  .rcell:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .rcell .rc-hint{font-style:italic}
+  .rcell .rc-hint::before{content:"\1F441  "}
+  .rcell.shown{cursor:default;border-style:solid;font-weight:600}
+  .rcell.wm.shown{border-color:#a9d4d9;background:#eefbfb;color:#215c63}
+  .rcell.ltm.shown{border-color:#e3b778;background:#fdf6ea;color:#8a5a12}
+  .reveal-all{border-radius:7px;background:#fff;border:1px solid var(--line);color:var(--muted);font-family:inherit;font-weight:700;font-size:13px;padding:8px 16px;cursor:pointer;margin-bottom:4px}
+  .reveal-all:hover{background:var(--page);color:var(--ink)}
+  @media(max-width:560px){.rtable{border-spacing:5px}.rcell{padding:9px 8px;font-size:12.8px}.rtable .rt-src{font-size:12.5px}}
+
+  /* highlight box */
+  .cah{position:relative;margin:22px 0 6px;border:2px solid var(--accent);border-radius:12px;background:var(--accent-soft);padding:28px 22px 18px}
+  .cah-badge{position:absolute;top:-13px;left:20px;background:var(--accent);color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:20px;padding:5px 15px}
+  .cah p{font-size:15px;color:#215c63;margin:0 0 10px}
+  .cah p:last-child{margin-bottom:0}
+
+  /* three-kind definition cards */
+  .defgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 6px}
+  @media(max-width:640px){.defgrid3{grid-template-columns:1fr}}
+  .defcard{--dcmin:178px;background:none;border:0;padding:0;font-family:inherit;cursor:pointer;perspective:1400px;display:block;width:100%}
+  .defcard .fa-inner{position:relative;display:block;width:100%;min-height:var(--dcmin);transition:transform .55s;transform-style:preserve-3d}
+  .defcard.flipped .fa-inner{transform:rotateY(180deg)}
+  .def-front,.def-back{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 16px;border-radius:12px;-webkit-backface-visibility:hidden;backface-visibility:hidden;text-align:center}
+  .def-back{transform:rotateY(180deg)}
+  .def-front{background:#fafbfc;border:1px solid #d5dde3}
+  .def-tag{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .def-prompt{font-size:15px;font-weight:700;color:var(--ink);line-height:1.45}
+  .def-flip{font-size:11.5px;margin-top:10px;font-weight:700;color:var(--accent-dark)}
+  .def-back.proc{background:linear-gradient(135deg,#7a4e14,#b9802f)}
+  .def-back.epi{background:linear-gradient(135deg,#283e5c,#3d5a80)}
+  .def-back.sem{background:linear-gradient(135deg,#15414c,#1a7f8e)}
+  .def-back .db-term{font-size:19px;font-weight:800;color:#fff;margin-bottom:6px}
+  .def-back .db-def{font-size:13.5px;color:rgba(255,255,255,.92);line-height:1.5}
+  .kdbox{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+  @media(max-width:560px){.kdbox{grid-template-columns:1fr}}
+  .kd{border-radius:10px;padding:13px 15px;font-size:14px}
+  .kd b{display:block;font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
+  .kd.decl{background:#eefbfb;border:1px solid #a9d4d9;color:#215c63}
+  .kd.decl b{color:var(--accent-dark)}
+  .kd.proc{background:#fdf6ea;border:1px solid #e3b778;color:#7a4e14}
+  .kd.proc b{color:#9c6a1c}
+  .kdbox.big .kd{padding:20px 22px;font-size:16.5px;border-width:2px;line-height:1.55;box-shadow:0 3px 12px rgba(40,60,80,.08)}
+  .kdbox.big .kd b{font-size:18px;font-weight:800;letter-spacing:.04em;margin-bottom:7px}
+  .kdbox.big .kd.decl{border-color:#1a7f8e}
+  .kdbox.big .kd.proc{border-color:#e0a458}
+
+  /* sorting */
+  .sort-item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff;transition:.15s}
+  .sort-item.done{border-color:#9fd3b6;background:#f3fbf6}
+  .sort-q{font-size:14.8px;color:var(--ink);margin-bottom:8px;font-weight:600}
+  .sort-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .sort-opt{border:1px solid #cfe6ea;background:#fff;border-radius:20px;padding:6px 14px;font-family:inherit;font-size:13px;font-weight:700;color:#245a63;cursor:pointer}
+  .sort-opt:hover:not(:disabled){background:var(--accent-soft)}
+  .sort-opt.ok{background:#2e8b57;border-color:#2e8b57;color:#fff}
+  .sort-opt.no{background:#fdeeee;border-color:#eab0b6;color:#a3403c}
+  .sort-opt:disabled{cursor:default}
+  .sort-fb{font-size:13.5px;margin-top:8px;color:#1d6b47;display:none}
+  .sort-item.done .sort-fb{display:block}
+  .sort-tally{font-size:13px;font-weight:800;color:var(--accent-dark);text-align:right;margin-bottom:6px}
+
+  /* video */
+  .video-embed{position:relative;width:100%;padding-top:56.25%;border-radius:8px;overflow:hidden;background:#000;margin:12px 0 6px}
+  .video-embed iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
+  .vidlink{font-size:12.5px;color:var(--muted);text-align:right;margin-bottom:10px}
+  .vidlink a{color:var(--accent-dark)}
+  .hm-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+  @media(max-width:560px){.hm-facts{grid-template-columns:1fr}}
+  .hm-fact{border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:13.8px;color:#3d4d5c;background:#fafbfc}
+  .hm-fact b{display:block;font-size:16px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--accent-dark);margin-bottom:5px}
+  .hm-fact.lost{border:2px solid #eab0b6;background:#fdf5f5}
+  .hm-fact.lost b{color:#a3403c}
+  .hm-fact.kept{border:2px solid #9fd3b6;background:#f3fbf6}
+  .hm-fact.kept b{color:#1d6b47}
+  .fa-take{display:block;margin-top:12px;padding:10px 13px;background:#fff;border-left:5px solid #9c6a1c;border-radius:6px;font-size:15px;font-weight:700;color:#5a3d12;line-height:1.5}
+  .fa-take strong{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#9c6a1c;margin-bottom:2px}
+
+  /* mirror tracing */
+  .mt{border:1px solid var(--line);border-radius:12px;background:#fafbfc;padding:14px;margin:12px 0}
+  .mt-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;font-size:13px;color:var(--muted);font-weight:700}
+  .mt-bar b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .mt canvas{width:100%;max-width:520px;aspect-ratio:500/440;display:block;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+  .mt-msg{text-align:center;font-size:14.5px;color:#245a63;margin-top:10px;min-height:24px}
+  .mt-res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .mt-tr{border:1px solid var(--line);border-radius:9px;padding:9px;text-align:center;background:#fff}
+  .mt-tr.done{border-color:#2e9e6b;background:#eafaf1}
+  .mt-tr .t-lab{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--accent-dark)}
+  .mt-tr .t-val{font-size:17px;font-weight:800;color:var(--ink)}
+  .mt-tr .t-sub{font-size:12px;color:var(--muted)}
+  .mt-result{margin-top:12px;font-size:14.5px;color:#245a63;background:var(--accent-soft);border:1px solid #cfe6ea;border-radius:9px;padding:12px 15px}
+
+  /* SRT */
+  .srt{border:1px solid var(--line);border-radius:12px;background:#fafbfc;padding:18px;margin:12px 0;text-align:center}
+  .srt-board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:460px;margin:10px auto 6px}
+  .srt-box{aspect-ratio:1;border-radius:12px;border:2px solid #cdd8df;background:#fff;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-weight:800;color:#9aa8b3;font-size:15px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:background .05s}
+  .srt-box.lit{background:var(--accent);border-color:var(--accent-dark);color:#fff}
+  .srt-box.err{background:#f7d4d8;border-color:var(--bad)}
+  .srt-msg{font-size:15px;color:#3d4d5c;min-height:24px;margin:8px 0}
+  .srt-prog{font-size:12.5px;color:var(--muted);font-weight:700}
+  .srt-q{margin-top:14px;border:1px solid #cfe6ea;background:var(--accent-soft);border-radius:10px;padding:15px 18px;text-align:left}
+  .srt-q p{margin:0 0 10px;font-size:14.5px;color:#245a63;font-weight:600}
+  .srt-opt{border:1px solid #cfe6ea;background:#fff;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:700;font-size:14px;color:#245a63;cursor:pointer;margin:0 8px 8px 0}
+  .srt-opt:hover{background:#dff0f2}
+  .srt-res{margin-top:14px;text-align:left}
+  .srt-res svg{width:100%;max-width:480px;height:auto;display:block;margin:0 auto}
+  .srt-res .srt-text{font-size:14.5px;color:#245a63;background:var(--accent-soft);border:1px solid #cfe6ea;border-radius:9px;padding:12px 15px;margin-top:10px}
+
+  /* brain */
+  .brain{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start;margin:10px 0}
+  @media(max-width:640px){.brain{grid-template-columns:1fr}}
+  .brain-figure{margin:0;min-width:0}
+  .brain-map{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .brain-map .hotspot{fill:rgba(26,127,142,0);stroke:transparent;stroke-width:4;cursor:pointer;transition:fill .15s,stroke .15s}
+  .brain-map .hotspot:hover,.brain-map .hotspot:focus{fill:rgba(26,127,142,.18);stroke:#146470;outline:none}
+  .brain-map .hotspot.sel{fill:rgba(26,127,142,.24);stroke:#146470}
+  .br-legend{display:flex;flex-direction:column;gap:7px}
+  .br-btn{text-align:left;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 12px;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:9px}
+  .br-btn i{width:12px;height:12px;border-radius:3px;flex:none;background:#1a7f8e}
+  .br-btn.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .br-btn:hover{border-color:var(--accent)}
+  .br-info{border:1px solid #cfe6ea;background:var(--accent-soft);border-radius:10px;padding:12px 14px;font-size:14px;color:#245a63;min-height:92px;margin-top:8px}
+  .br-info b{color:var(--accent-dark)}
+  .br-note{font-size:13px;color:var(--muted);line-height:1.5;margin:8px 0 0}
+
+  /* knowledge check */
+  .kc-card{background:var(--accent-soft);border:1px solid #cfe6ea;border-radius:var(--radius);padding:34px 38px}
+  @media(max-width:640px){.kc-card{padding:24px 18px}}
+  .kc-card .eyebrow{color:var(--accent-dark)}
+  .kc-q{font-size:18px;font-weight:700;margin:4px 0 18px;color:var(--ink)}
+  .kc-opt{text-align:left;border:1px solid #cfe6ea;background:#fff;border-radius:9px;padding:13px 16px;font-family:inherit;font-size:14px;color:#2c3e50;cursor:pointer;line-height:1.5;transition:.12s;width:100%;display:block;margin-bottom:10px}
+
+  /* refline */
+  .refline{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.55}
+  .refline a{color:var(--accent-dark);word-break:break-word}
+
+  /* navbar */
+  .navbar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 22px;
+    display:flex;align-items:center;gap:12px;z-index:60;flex:none;box-shadow:0 -2px 14px rgba(40,60,80,.05)}
+  .nav-inner{max-width:800px;margin:0 auto;width:100%;display:flex;align-items:center;gap:12px}
+  .btn{border:none;border-radius:7px;font-family:inherit;font-weight:700;cursor:pointer;transition:.16s;font-size:14.5px}
+  .btn-back{background:none;color:var(--muted);padding:11px 16px}
+  .btn-back:hover:not(:disabled){color:var(--ink);background:var(--page)}
+  .btn-back:disabled{opacity:.32;cursor:default}
+  .btn-next{background:var(--accent);color:#fff;padding:12px 30px;margin-left:auto;box-shadow:0 3px 10px rgba(26,127,142,.28)}
+  .btn-next:hover:not(:disabled){background:var(--accent-dark);transform:translateY(-1px)}
+  .btn-next:disabled{background:#c3ced4;box-shadow:none;cursor:not-allowed;transform:none}
+  .dots{display:flex;gap:7px;align-items:center}
+  .dotnav{width:8px;height:8px;border-radius:50%;background:var(--line);border:none;padding:0;cursor:pointer;transition:.18s}
+  .dotnav.done{background:#9ec9cf}
+  .dotnav.cur{background:var(--accent);transform:scale(1.45)}
+  .dotnav:disabled{cursor:default}
+  @media(max-width:700px){.dots{display:none}.btn-next{padding:12px 22px}}
+  .lockmsg{font-size:13px;color:#b5822f;font-weight:700;margin-left:12px}
+
+  /* ===== Lesson 2 additions ===== */
+  .demo{border:1px solid var(--line);border-radius:12px;background:#fafbfc;padding:16px;margin:12px 0}
+  .demo canvas{width:100%;display:block;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none}
+  .demo-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;font-size:13px;color:var(--muted);font-weight:700}
+  .demo-bar b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .demo-msg{text-align:center;font-size:15px;color:#245a63;margin-top:10px;min-height:24px}
+  .demo-result{margin-top:12px;font-size:14.5px;color:#245a63;background:var(--accent-soft);border:1px solid #cfe6ea;border-radius:9px;padding:12px 15px}
+  .phase-pill{display:inline-block;border-radius:20px;padding:3px 12px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--accent-soft);color:var(--accent-dark)}
+  .phase-pill.a{background:#e8f4f6;color:#146470} .phase-pill.b{background:#fdf3e0;color:#9c6a1c} .phase-pill.w{background:#eef2f6;color:#3d5a80}
+  .wait-box{border:2px dashed #e0a458;background:#fffaf2;border-radius:10px;padding:14px;text-align:center;margin-top:10px}
+  .wait-box .wb-num{font-size:44px;font-weight:800;color:#9c6a1c;line-height:1.1}
+  .wait-box .wb-t{font-size:13.5px;color:#7a5a2a;font-weight:700}
+  .wb-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
+  .wb-timer{border-left:2px solid #f0d6ad}
+  .wb-left{font-size:64px;font-weight:800;color:#d1495b;line-height:1;font-variant-numeric:tabular-nums}
+  .wb-left small{font-size:24px;color:#a3403c}
+  .wb-left.last{animation:wbpulse 1s infinite}
+  @keyframes wbpulse{50%{transform:scale(1.08)}}
+  .wb-bar{height:14px;background:#f3e3c9;border-radius:7px;overflow:hidden;margin-top:12px}
+  .wb-fill{height:100%;width:100%;background:linear-gradient(90deg,#d1495b,#e0a458);border-radius:7px;transition:width .2s linear}
+  @media(max-width:520px){.wb-left{font-size:48px}.wait-box .wb-num{font-size:36px}}
+  .pos-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13.5px;background:#fff}
+  .pos-table th,.pos-table td{border:1px solid var(--line);padding:6px 10px;text-align:center}
+  .pos-table th{background:var(--accent-soft);color:var(--accent-dark);font-size:12px}
+  .sketch-wrap{position:relative;margin:10px 0}
+  .sketch-wrap canvas{width:100%;max-width:560px;aspect-ratio:560/340;display:block;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+  .chart svg{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
+  .legend{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;font-size:12.5px;color:#5a6a78;font-weight:700;margin-top:6px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{width:18px;height:4px;border-radius:2px;display:inline-block}
+  /* interference diagrams */
+  .ifx{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+  @media(max-width:640px){.ifx{grid-template-columns:1fr}}
+  .ifx-card{border:2px solid var(--line);border-radius:12px;padding:14px 14px 12px;background:#fff}
+  .ifx-card.pro{border-color:#a9d4d9} .ifx-card.retro{border-color:#e3b778}
+  .ifx-card h3{margin:0 0 10px;font-size:17px}
+  .ifx-card.pro h3{color:var(--accent-dark)} .ifx-card.retro h3{color:#9c6a1c}
+  .ifx-card svg{width:100%;height:auto;display:block}
+  .ifx-card p{font-size:14px;margin:8px 0 0;color:#3d4d5c}
+  /* fade slider */
+  .fade{border:1px solid var(--line);border-radius:12px;background:#fafbfc;padding:16px 18px;margin:12px 0}
+  .fade input[type=range]{width:100%;accent-color:var(--accent)}
+  .fade-mo{text-align:center;font-size:15px;color:#3d4d5c;margin-bottom:6px}
+  .fade-mo b{font-size:26px;color:var(--accent-dark)}
+  .fade-row{display:grid;grid-template-columns:150px 1fr 56px;gap:10px;align-items:center;margin:9px 0;font-size:13.5px;font-weight:700;color:#3d4d5c}
+  @media(max-width:520px){.fade-row{grid-template-columns:96px 1fr 48px;font-size:12.5px}}
+  .fade-row small{display:block;font-weight:600;color:var(--muted);font-size:11.5px}
+  .fade-track{height:18px;background:#e9eef1;border-radius:9px;overflow:hidden;position:relative}
+  .fade-fill{height:100%;border-radius:9px;transition:width .25s}
+  .fade-half{position:absolute;top:-3px;bottom:-3px;left:50%;width:2px;background:#2c3e50;opacity:.35}
+  .fade-pct{text-align:right;font-variant-numeric:tabular-nums}
+  .fade-note{font-size:12px;color:var(--muted);margin-top:8px}
+  .halfrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+  @media(max-width:520px){.halfrow{grid-template-columns:1fr}}
+  .half{border-radius:10px;padding:12px;text-align:center;border:1px solid var(--line);background:#fff}
+  .half .h-n{font-size:30px;font-weight:800;line-height:1.1}
+  .half .h-l{font-size:12.5px;color:#5a6a78;font-weight:600}
+  .half.acc .h-n{color:#d1495b} .half.mix .h-n{color:#b9802f} .half.spd .h-n{color:var(--accent-dark)}
+  /* which fades faster */
+  .ff-item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff}
+  .ff-item.done{border-color:#9fd3b6;background:#f3fbf6}
+  .ff-q{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+  .ff-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:520px){.ff-btns{grid-template-columns:1fr}}
+  .ff-opt{border:1px solid #cfe6ea;background:#fff;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:14px;font-weight:700;color:#245a63;cursor:pointer;text-align:left}
+  .ff-opt:hover:not(:disabled){background:var(--accent-soft)}
+  .ff-opt.ok{background:#2e8b57;border-color:#2e8b57;color:#fff}
+  .ff-opt.no{background:#fdeeee;border-color:#eab0b6;color:#a3403c}
+  .ff-opt:disabled{cursor:default}
+  .ff-fb{display:none;font-size:13.5px;margin-top:8px;color:#1d6b47}
+  .ff-item.done .ff-fb{display:block}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="crumb">HLSC 4025 &nbsp;&rsaquo;&nbsp; Memory &nbsp;&rsaquo;&nbsp; <b>Lesson 2: Why We Forget</b></div>
+  <div class="screen-count"><span id="scNow">1</span> / <span id="scTot">13</span></div>
+  <div class="progress-track"><div class="progress-fill" id="pfill"></div></div>
+</header>
+
+
+<main class="stage">
+
+  <!-- 1 TITLE -->
+  <section class="screen active" data-screen>
+    <div class="title-screen">
+      <div class="title-inner">
+        <div class="eyebrow">Memory &middot; Lesson 2 of 3</div>
+        <h1>Why We Forget</h1>
+        <p>You practiced a skill, it went well, and a week later it&rsquo;s shaky again. What happened to it? This lesson looks at the reasons we forget movements and how fast motor skills fade once practice stops.</p>
+        <div class="title-meta">
+          <span><span class="dot"></span> Decay, interference, retrieval failure</span>
+          <span><span class="dot"></span> How fast skills fade</span>
+          <span><span class="dot"></span> Two hands-on demos</span>
+        </div>
+        <p class="title-ai">These interactive lessons were built by Dr.&nbsp;Kuznetsov using AI tools, with extensive input from and review by the instructor, who is responsible for their content and accuracy.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 OBJECTIVES -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">By the end of this lesson</div>
+        <h2>Learning objectives</h2>
+        <p>You should be able to:</p>
+        <ul class="obj-list">
+          <li><span class="obj-num">1</span><span class="txt">Explain three causes of forgetting (<strong>decay, interference, retrieval failure</strong>) and which matter most for working vs. long-term memory.</span></li>
+          <li><span class="obj-num">2</span><span class="txt">Describe how quickly movement information fades from working memory (Adams &amp; Dijkstra, 1966).</span></li>
+          <li><span class="obj-num">3</span><span class="txt">Distinguish <strong>proactive</strong> from <strong>retroactive</strong> interference and give a clinical example of each.</span></li>
+          <li><span class="obj-num">4</span><span class="txt">Describe how fast motor skills fade over months, and which kinds of skills fade fastest.</span></li>
+          <li><span class="obj-num">5</span><span class="txt">Use these ideas to plan practice: separating similar skills and scheduling refreshers.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 THREE CAUSES -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">Three suspects</div>
+        <h2>Why do we forget?</h2>
+        <p>Memory researchers point to three main reasons. <strong>Flip each card</strong> to see what it means.</p>
+        <div class="defgrid3">
+          <button class="defcard" type="button" onclick="doFlip(this)" style="--dcmin:200px"><span class="fa-inner">
+            <span class="def-front"><span class="def-tag">Cause 1</span><span class="def-prompt" style="font-size:20px">Decay</span><span class="def-flip">what is it? flip &rarr;</span></span>
+            <span class="def-back sem"><span class="db-term">Decay</span><span class="db-def">The memory trace <strong style="color:#fff">fades with time and disuse</strong>. Example: a new cue from your therapist that you never repeat to yourself is gone in seconds.</span></span>
+          </span></button>
+          <button class="defcard" type="button" onclick="doFlip(this)" style="--dcmin:200px"><span class="fa-inner">
+            <span class="def-front"><span class="def-tag">Cause 2</span><span class="def-prompt" style="font-size:20px">Interference</span><span class="def-flip">what is it? flip &rarr;</span></span>
+            <span class="def-back proc"><span class="db-term">Interference</span><span class="db-def"><strong style="color:#fff">Other learning gets in the way</strong>, either learning that came before (proactive) or after (retroactive). Example: a similar exercise learned the same day blurs the first one.</span></span>
+          </span></button>
+          <button class="defcard" type="button" onclick="doFlip(this)" style="--dcmin:200px"><span class="fa-inner">
+            <span class="def-front"><span class="def-tag">Cause 3</span><span class="def-prompt" style="font-size:20px">Retrieval failure</span><span class="def-flip">what is it? flip &rarr;</span></span>
+            <span class="def-back epi"><span class="db-term">Retrieval failure</span><span class="db-def">The memory is <strong style="color:#fff">stored, but you can&rsquo;t reach it</strong> without the right cues. Example: a skill that comes right back once you&rsquo;re in the same room with the same equipment.</span></span>
+          </span></button>
+        </div>
+        <p style="margin-top:16px">Which cause matters most depends on the memory store:</p>
+        <div class="kdbox big">
+          <div class="kd decl"><b>Working memory</b><strong>Decay</strong> within about 30 seconds if you don&rsquo;t rehearse, plus <strong>interference</strong> from new information (imagine someone talking to you while you tried to hold the Copy me! sequence).</div>
+          <div class="kd proc"><b>Long-term memory</b>Mostly <strong>interference</strong> and <strong>retrieval failure</strong>. The skill is usually still there, but the cues to reach it are missing or wrong. True decay is hard to prove.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 PREDICT: SKETCH -->
+  <section class="screen" data-screen data-gate="sketch">
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">Predict</div>
+        <h2>How fast does a movement fade?</h2>
+        <p>Imagine this classic experiment (Adams &amp; Dijkstra, 1966):</p>
+        <ul class="plain">
+          <li>Blindfolded, you slide a handle along a track to a <strong>pre-specified target</strong>, then return to the start.</li>
+          <li>You wait <strong>5, 10, 15, 20, 50, 80, or 120 seconds</strong>.</li>
+          <li>Then you move the handle back to where you think the target was.</li>
+        </ul>
+        <p><strong>Draw your prediction:</strong> press and drag on the graph (hold the left mouse button, or use your finger) to sketch how you predict the error will change as the wait gets longer.</p>
+        <div class="sketch-wrap"><canvas id="skCanvas" width="560" height="340" aria-label="Drawing area: sketch predicted error versus wait time"></canvas></div>
+        <div class="btnrow"><button type="button" class="sbtn ghost" id="skClear">Clear and redraw</button></div>
+        <div class="demo-msg" id="skMsg">Draw a line from left to right across the graph.</div>
+        <p class="refline">Adams, J. A., &amp; Dijkstra, S. (1966). Short-term memory for motor responses. <em>Journal of Experimental Psychology, 71</em>(2), 314&ndash;318. <a href="https://doi.org/10.1037/h0022846" target="_blank" rel="noopener">doi:10.1037/h0022846</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 DEMO 1: FIND THE TARGET -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">Try it yourself &middot; Demo 1</div>
+        <h2>Find the target</h2>
+        <p>Here&rsquo;s an online version of that experiment. Your &ldquo;blindfold&rdquo;: once you start, your <strong>mouse pointer disappears</strong> and the handle is hidden, so you have to rely on the feel of your hand movement. The handle also moves <strong>less than your hand does</strong>, so expect bigger mouse movements than usual.</p>
+        <ul class="plain">
+          <li><strong>Learn:</strong> <strong>click the track once</strong>. Your pointer disappears until the trial ends (press Esc if you need it back). Then <strong>move the mouse right</strong> toward the <strong style="color:#d1495b">red target line</strong>; no button needed. When you reach it, the line <strong>disappears</strong> and you hear a click (if your sound is on).</li>
+          <li><strong>Return &amp; wait:</strong> move your mouse back <strong>left</strong> to the start; the countdown begins when you get there. <strong>Keep your hand still</strong> and <strong>count backward by 3s out loud</strong> from the number shown (this keeps you from rehearsing).</li>
+          <li><strong>Reproduce:</strong> move the mouse right <strong>by feel</strong> and <strong>click once</strong> where you think the target was.</li>
+        </ul>
+        <div class="cah" style="margin:18px 0 12px">
+          <span class="cah-badge">Go by feel</span>
+          <p><strong>Judge the distance by the feel of your hand moving the mouse, not by watching the pointer or the screen.</strong> That&rsquo;s what a blindfolded participant has to do, and it&rsquo;s what this demo is testing.</p>
+        </div>
+        <p style="font-size:14.5px">Six trials with waits of 3, 15, or 30 seconds (about 3 minutes in all). <strong>Works best with a computer mouse</strong>; on a phone or tablet your finger stays visible.</p>
+        <div class="demo">
+          <div class="demo-bar"><span>Trial <b id="psTrial">1</b> of 6</span><span>Wait this trial <b id="psDelay">&ndash;</b></span><span id="psPhase" class="phase-pill w">Learn</span></div>
+          <canvas id="psCanvas" width="560" height="150" style="aspect-ratio:560/150;max-width:560px" aria-label="Positioning track"></canvas>
+          <div class="wait-box" id="psWait" hidden>
+            <div class="wb-grid">
+              <div class="wb-col"><div class="wb-t">Count backward by 3s, out loud, from</div><div class="wb-num" id="psNum">0</div></div>
+              <div class="wb-col wb-timer"><div class="wb-t">Time left</div><div class="wb-left"><span id="psLeft">0</span><small> s</small></div></div>
+            </div>
+            <div class="wb-bar"><div class="wb-fill" id="psBar"></div></div>
+            <div class="wb-t" style="margin-top:8px">Keep your hand still while you count.</div>
+          </div>
+          <div class="demo-msg" id="psMsg">Press and hold on the <strong>start circle</strong>, then slide right to the <strong style="color:#d1495b">red target line</strong>.</div>
+          <div class="btnrow"><button type="button" class="sbtn primary" id="psNext" hidden>Next trial</button><button type="button" class="sbtn ghost" id="psReset">Start over</button></div>
+          <table class="pos-table" id="psTable"><thead><tr><th>Trial</th><th>Wait</th><th>Your error</th></tr></thead><tbody></tbody></table>
+          <div class="demo-result" id="psResult" hidden></div>
+        </div>
+        <p class="refline">The count-backward trick comes from Peterson, L. R., &amp; Peterson, M. J. (1959). Short-term retention of individual verbal items. <em>Journal of Experimental Psychology, 58</em>(3), 193&ndash;198. <a href="https://doi.org/10.1037/h0049234" target="_blank" rel="noopener">doi:10.1037/h0049234</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 REVEAL -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">Reveal</div>
+        <h2>Most forgetting happens fast</h2>
+        <p>Here is your sketch. Press the button to add what Adams and Dijkstra actually found.</p>
+        <div class="chart" id="adChart"></div>
+        <div class="legend"><span><i style="background:#e0a458"></i>Your prediction</span><span id="adLeg" hidden><i style="background:#1a7f8e"></i>Adams &amp; Dijkstra (1966)</span></div>
+        <div class="btnrow"><button type="button" class="sbtn primary" id="adShow">Show the real data</button></div>
+        <div id="adAfter" hidden>
+          <div class="kdbox big" style="margin-top:16px">
+            <div class="kd decl"><b>First ~20 seconds</b>Error <strong>rises steeply</strong>, matching the working-memory duration from Lesson 1.</div>
+            <div class="kd proc"><b>After that</b>The curve <strong>flattens</strong>: what&rsquo;s left has moved into more lasting storage.</div>
+          </div>
+          <p>Most people draw a steady straight line. The real curve is steep, then flat: <strong>without rehearsal, movement information in working memory fades within seconds.</strong> Rehearsal (repeating the movement, or labeling it) reduces that loss, which is why the strategies in Lesson 3 matter.</p>
+          <div class="yourscore" id="adYours">Your Find the target results will appear here once you finish the demo.</div>
+          <div class="callout">
+            <span class="clabel">In the clinic</span>
+            <p>When you demonstrate a movement, the patient has only seconds before the details start slipping. Have them try it <strong>right away</strong> (PT: the new step pattern; OT: the hand position for a jar opener; dentistry: the fulcrum position for the next instrument), or give it a short label they can repeat.</p>
+          </div>
+        </div>
+        <p class="refline">Adams, J. A., &amp; Dijkstra, S. (1966). Short-term memory for motor responses. <em>Journal of Experimental Psychology, 71</em>(2), 314&ndash;318. <a href="https://doi.org/10.1037/h0022846" target="_blank" rel="noopener">doi:10.1037/h0022846</a>. Curve values are approximate, read from Magill&rsquo;s textbook figure of these data.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 INTERFERENCE -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">Cause 2, up close</div>
+        <h2>Interference: proactive and retroactive</h2>
+        <p>Interference happens when learning one skill disrupts memory for another, <strong>especially when the two skills are similar</strong>. The difference between the two types is the direction.</p>
+        <div class="ifx">
+          <div class="ifx-card pro">
+            <h3>Proactive interference</h3>
+            <svg viewBox="0 0 330 120" aria-hidden="true">
+              <defs><marker id="arP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#146470"/></marker></defs>
+              <path d="M52 52 C 110 0, 220 0, 278 50" fill="none" stroke="#146470" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arP)"/>
+              <g font-family="inherit" font-weight="700" text-anchor="middle" font-size="13">
+                <rect x="6" y="60" width="92" height="48" rx="8" fill="#1a7f8e"/><text x="52" y="80" fill="#fff">Learn</text><text x="52" y="97" fill="#fff">skill A</text>
+                <rect x="119" y="60" width="92" height="48" rx="8" fill="#e8f4f6" stroke="#1a7f8e"/><text x="165" y="80" fill="#146470">Learn</text><text x="165" y="97" fill="#146470">skill B</text>
+                <rect x="232" y="60" width="92" height="48" rx="8" fill="#fff" stroke="#1a7f8e" stroke-width="2"/><text x="278" y="80" fill="#146470">Test</text><text x="278" y="97" fill="#146470">skill B</text>
+              </g>
+            </svg>
+            <p><strong>Old</strong> learning (A) disrupts the <strong>new</strong> skill (B). Think: old habits get in the way.</p>
+          </div>
+          <div class="ifx-card retro">
+            <h3>Retroactive interference</h3>
+            <svg viewBox="0 0 330 120" aria-hidden="true">
+              <defs><marker id="arR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#9c6a1c"/></marker></defs>
+              <path d="M165 52 C 140 8, 70 8, 56 50" fill="none" stroke="#9c6a1c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arR)"/>
+              <g font-family="inherit" font-weight="700" text-anchor="middle" font-size="13">
+                <rect x="6" y="60" width="92" height="48" rx="8" fill="#fdf3e0" stroke="#e0a458"/><text x="52" y="80" fill="#8a5a12">Learn</text><text x="52" y="97" fill="#8a5a12">skill A</text>
+                <rect x="119" y="60" width="92" height="48" rx="8" fill="#e0a458"/><text x="165" y="80" fill="#fff">Learn</text><text x="165" y="97" fill="#fff">skill B</text>
+                <rect x="232" y="60" width="92" height="48" rx="8" fill="#fff" stroke="#e0a458" stroke-width="2"/><text x="278" y="80" fill="#8a5a12">Test</text><text x="278" y="97" fill="#8a5a12">skill A</text>
+              </g>
+            </svg>
+            <p><strong>New</strong> learning (B) disrupts the <strong>old</strong> skill (A). Think: the new skill overwrites the old one.</p>
+          </div>
+        </div>
+        <h3>Which type is it?</h3>
+        <div class="sort-tally" id="ifTally">0 / 4 sorted</div>
+        <div class="sortwrap" id="ifWrap" data-gate="">
+          <div class="sort-item" data-ans="retro">
+            <div class="sort-q">A tennis player takes up pickleball. Soon his compact pickleball swing starts creeping into his tennis strokes.</div>
+            <div class="sort-btns"><button type="button" class="sort-opt" data-v="pro">Proactive</button><button type="button" class="sort-opt" data-v="retro">Retroactive</button></div>
+            <div class="sort-fb">&#10003; <strong>Retroactive</strong>: the new skill (pickleball) disrupts the old one (tennis).</div>
+          </div>
+          <div class="sort-item" data-ans="pro">
+            <div class="sort-q">The same player finds that his big tennis swing keeps sending pickleballs long while he&rsquo;s learning the new game.</div>
+            <div class="sort-btns"><button type="button" class="sort-opt" data-v="pro">Proactive</button><button type="button" class="sort-opt" data-v="retro">Retroactive</button></div>
+            <div class="sort-fb">&#10003; <strong>Proactive</strong>: the old skill (tennis) disrupts learning the new one.</div>
+          </div>
+          <div class="sort-item" data-ans="pro">
+            <div class="sort-q">A patient who used a walker for months keeps picking up and placing her new cane the way she moved the walker.</div>
+            <div class="sort-btns"><button type="button" class="sort-opt" data-v="pro">Proactive</button><button type="button" class="sort-opt" data-v="retro">Retroactive</button></div>
+            <div class="sort-fb">&#10003; <strong>Proactive</strong>: the old walker pattern gets in the way of the new cane pattern.</div>
+          </div>
+          <div class="sort-item" data-ans="retro">
+            <div class="sort-q">A dental student practices a new grasp on an ultrasonic scaler all afternoon. The next morning, her grasp on the hand scaler she&rsquo;d already mastered feels off.</div>
+            <div class="sort-btns"><button type="button" class="sort-opt" data-v="pro">Proactive</button><button type="button" class="sort-opt" data-v="retro">Retroactive</button></div>
+            <div class="sort-fb">&#10003; <strong>Retroactive</strong>: the newly practiced grasp disrupts the earlier one.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 DEMO 2: VISUOMOTOR ROTATION -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">Try it yourself &middot; Demo 2</div>
+        <h2>Visuomotor rotation</h2>
+        <p>Now feel interference for yourself. Move your cursor from the center circle to each target. At times the cursor will be <strong>secretly rotated</strong> around the center, so moving straight toward the target sends it off to one side. Your brain will adjust. Then the rules will change.</p>
+        <p style="font-size:15px">Researchers call this a <strong>visuomotor rotation</strong> task: what you see (<em>visuo</em>) is rotated relative to how your hand moves (<em>motor</em>), and your brain gradually re-maps the two. It&rsquo;s one of the most common lab tasks for studying motor adaptation and interference.</p>
+        <ul class="plain">
+          <li>Rest the cursor in the <strong>center circle</strong>; a target appears.</li>
+          <li>Move to the target in <strong>one quick, straight movement</strong>. Don&rsquo;t steer.</li>
+          <li>Return to the center for the next target. No clicking needed with a mouse; on a phone, drag your finger.</li>
+        </ul>
+        <div class="cah" style="margin:18px 0 10px">
+          <span class="cah-badge">&#128433; Best with a computer mouse</span>
+          <p><strong>This demo works best on a computer with a mouse.</strong> A trackpad will do, but on a phone or tablet your finger stays visible and gives away the rotation, so the effect is much weaker.</p>
+          <p>72 short reaches in four parts, about 2&ndash;3 minutes.</p>
+        </div>
+        <div class="demo">
+          <div class="demo-bar"><span>Reach <b id="tcN">0</b> of 72</span><span id="tcPhase" class="phase-pill w">Warm-up</span><span>Last error <b id="tcErr">&ndash;</b></span></div>
+          <canvas id="tcCanvas" width="500" height="460" style="aspect-ratio:500/460;max-width:500px;cursor:none" aria-label="Reaching task canvas"></canvas>
+          <div class="demo-msg" id="tcMsg">Press <strong>Start</strong>, then move your cursor into the center circle.</div>
+          <div class="btnrow"><button type="button" class="sbtn primary" id="tcStart">Start</button><button type="button" class="sbtn ghost" id="tcReset">Start over</button></div>
+          <div class="chart" id="tcChart" hidden></div>
+          <div class="demo-result" id="tcResult" hidden></div>
+        </div>
+        <p class="refline">Based on visuomotor rotation studies such as Krakauer, J. W., Ghez, C., &amp; Ghilardi, M. F. (2005). Adaptation to visuomotor transformations: Consolidation, interference, and forgetting. <em>Journal of Neuroscience, 25</em>(2), 473&ndash;478. <a href="https://doi.org/10.1523/JNEUROSCI.4218-04.2005" target="_blank" rel="noopener">doi:10.1523/JNEUROSCI.4218-04.2005</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 RESEARCH + TEACHING IMPLICATIONS -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">What the research says</div>
+        <h2>Can a new memory be protected?</h2>
+        <p>If learning skill B right after skill A wipes out A, does <strong>waiting</strong> between them help? Researchers have argued about this for decades.</p>
+        <div class="flipgrid">
+          <button class="flipans" type="button" onclick="doFlip(this)" style="--famin:200px"><span class="fa-inner">
+            <span class="fa-front"><span class="fa-optbadge">1996</span><span class="fa-q">People adapted their reaching to one force field (A), then the opposite field (B). Did a 4-hour gap between them protect A?</span><span class="fa-hint">Predict, then flip</span></span>
+            <span class="fa-back"><strong>Yes, in this study.</strong> Learning B soon after A wiped out A, but a 4-hour gap protected it. This looked like a <strong>consolidation window</strong>: a period during which a new motor memory is fragile, then stabilizes (Brashers-Krug, Shadmehr, &amp; Bizzi, 1996).</span>
+          </span></button>
+          <button class="flipans" type="button" onclick="doFlip(this)" style="--famin:200px"><span class="fa-inner">
+            <span class="fa-front"><span class="fa-optbadge">2004 &amp; 2005</span><span class="fa-q">Did later labs find the same protection?</span><span class="fa-hint">Flip to find out</span></span>
+            <span class="fa-back"><strong>Not consistently.</strong> Caithness et al. (2004) still found complete interference even with long gaps. Krakauer et al. (2005) found protection with a 24-hour gap but not a 5-minute one, once they controlled for leftover effects of A. <strong>Current view:</strong> it depends on the task and how much each skill is practiced, so treat it as unresolved.</span>
+          </span></button>
+        </div>
+        <div class="cah">
+          <span class="cah-badge">Teaching take-away</span>
+          <p>When two <strong>similar</strong> skills must be learned, <strong>separate them in time</strong> or <strong>make their differences explicit</strong>.</p>
+          <p>PT: teach a 3-point crutch gait and a 2-point gait on different days, or contrast them side by side (&ldquo;this one moves both crutches together; this one moves each crutch with the opposite foot&rdquo;). OT: label two similar transfer techniques clearly. Dentistry: name what changes between two instrument grasps.</p>
+        </div>
+        <p class="refline">Brashers-Krug, T., Shadmehr, R., &amp; Bizzi, E. (1996). Consolidation in human motor memory. <em>Nature, 382</em>, 252&ndash;255. <a href="https://doi.org/10.1038/382252a0" target="_blank" rel="noopener">doi:10.1038/382252a0</a> &middot; Caithness, G., et al. (2004). Failure to consolidate the consolidation theory of learning for sensorimotor adaptation tasks. <em>Journal of Neuroscience, 24</em>(40), 8662&ndash;8671. <a href="https://doi.org/10.1523/JNEUROSCI.2214-04.2004" target="_blank" rel="noopener">doi:10.1523/JNEUROSCI.2214-04.2004</a> &middot; Krakauer, J. W., Ghez, C., &amp; Ghilardi, M. F. (2005). <a href="https://doi.org/10.1523/JNEUROSCI.4218-04.2005" target="_blank" rel="noopener">doi:10.1523/JNEUROSCI.4218-04.2005</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 HOW FAST DO SKILLS FADE -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">Over months, not seconds</div>
+        <h2>How fast do motor skills fade?</h2>
+        <p>Skills fade with disuse, and the loss grows with the length of the break. A large 2025 review by Tatel and Ackerman (2025) pooled 457 studies and estimated how long it takes to lose <strong>half</strong> of what training gained:</p>
+        <div class="halfrow">
+          <div class="half acc"><div class="h-n">6.5 mo</div><div class="h-l">accuracy measures</div></div>
+          <div class="half mix"><div class="h-n">11 mo</div><div class="h-l">mixed measures</div></div>
+          <div class="half spd"><div class="h-n">13 mo</div><div class="h-l">speed measures</div></div>
+        </div>
+        <div class="fade">
+          <div class="fade-mo">Months since training: <b id="fadeMo">6</b></div>
+          <input type="range" id="fadeSlider" min="0" max="24" step="1" value="6" aria-label="Months since training">
+          <div class="fade-row"><span>Accuracy<small>e.g., CPR hand position</small></span><div class="fade-track"><div class="fade-fill" id="fAcc" style="background:#d1495b"></div><div class="fade-half"></div></div><span class="fade-pct" id="pAcc"></span></div>
+          <div class="fade-row"><span>Mixed<small>speed + accuracy</small></span><div class="fade-track"><div class="fade-fill" id="fMix" style="background:#e0a458"></div><div class="fade-half"></div></div><span class="fade-pct" id="pMix"></span></div>
+          <div class="fade-row"><span>Speed<small>e.g., time to finish</small></span><div class="fade-track"><div class="fade-fill" id="fSpd" style="background:#1a7f8e"></div><div class="fade-half"></div></div><span class="fade-pct" id="pSpd"></span></div>
+          <div class="fade-note">Bars show the share of the training gain still left. Illustration only: it assumes loss slows over time and uses the review&rsquo;s half-way points. The dark line marks 50%.</div>
+        </div>
+        <h3>Which skills hold up best?</h3>
+        <ul class="plain">
+          <li><strong>Physical</strong> skills fade more slowly than <strong>cognitive</strong> ones (Arthur et al., 1998).</li>
+          <li><strong>Speed</strong> holds up better than <strong>accuracy</strong> (Tatel &amp; Ackerman, 2025).</li>
+          <li><strong>Continuous</strong> skills (cycling, swimming) are retained better than <strong>discrete procedures</strong> (a CPR sequence). You really don&rsquo;t forget how to ride a bike.</li>
+          <li>Retention is better when the <strong>test conditions match training</strong>, a preview of Lesson 3.</li>
+        </ul>
+        <p class="refline">Tatel, C. E., &amp; Ackerman, P. L. (2025). Procedural skill retention and decay: A meta-analytic review. <em>Psychological Bulletin, 151</em>(6), 696&ndash;736. <a href="https://doi.org/10.1037/bul0000481" target="_blank" rel="noopener">doi:10.1037/bul0000481</a> &middot; Arthur, W., Jr., Bennett, W., Jr., Stanush, P. L., &amp; McNelly, T. L. (1998). Factors that influence skill decay and retention: A quantitative review and analysis. <em>Human Performance, 11</em>(1), 57&ndash;101. <a href="https://doi.org/10.1207/s15327043hup1101_3" target="_blank" rel="noopener">doi:10.1207/s15327043hup1101_3</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 WHICH FADES FASTER + CPR -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">Apply it</div>
+        <h2>Which fades faster?</h2>
+        <p>For each pair, pick the skill that will fade <strong>faster</strong> after six months without practice.</p>
+        <div id="ffWrap">
+          <div class="ff-item" data-ans="b">
+            <div class="ff-q">Pair 1</div>
+            <div class="ff-btns"><button type="button" class="ff-opt" data-v="a">Riding a bicycle</button><button type="button" class="ff-opt" data-v="b">The steps of the CPR sequence</button></div>
+            <div class="ff-fb">&#10003; The <strong>CPR sequence</strong>: a discrete procedure fades faster than a continuous skill like cycling.</div>
+          </div>
+          <div class="ff-item" data-ans="b">
+            <div class="ff-q">Pair 2</div>
+            <div class="ff-btns"><button type="button" class="ff-opt" data-v="a">How fast you finish a pegboard test</button><button type="button" class="ff-opt" data-v="b">How accurately you place the pegs</button></div>
+            <div class="ff-fb">&#10003; <strong>Accuracy</strong> fades faster than speed (half-way point about 6.5 vs. 13 months).</div>
+          </div>
+          <div class="ff-item" data-ans="b">
+            <div class="ff-q">Pair 3</div>
+            <div class="ff-btns"><button type="button" class="ff-opt" data-v="a">Balancing on a wobble board</button><button type="button" class="ff-opt" data-v="b">Remembering the order of steps in a cranial nerve exam</button></div>
+            <div class="ff-fb">&#10003; The <strong>cranial nerve exam order</strong>: cognitive skills fade faster than physical ones.</div>
+          </div>
+          <div class="ff-item" data-ans="a">
+            <div class="ff-q">Pair 4</div>
+            <div class="ff-btns"><button type="button" class="ff-opt" data-v="a">Setting up a wheelchair cushion system you assembled once</button><button type="button" class="ff-opt" data-v="b">Swimming freestyle</button></div>
+            <div class="ff-fb">&#10003; The <strong>one-time setup procedure</strong>: discrete, rarely practiced procedures fade fastest.</div>
+          </div>
+        </div>
+        <button class="flipans" type="button" onclick="doFlip(this)" style="--famin:160px"><span class="fa-inner">
+          <span class="fa-front"><span class="fa-optbadge">Clinical question</span><span class="fa-q">CPR certification usually lasts two years. Given how fast accuracy fades, when should you practice again?</span><span class="fa-hint">Think, then flip</span></span>
+          <span class="fa-back"><strong>Well before two years.</strong> If half of the accuracy gain can be gone in about six months, a refresher every few months keeps the skill above that half-way point. Some resuscitation programs now use <strong>short, frequent practice sessions</strong> (for example, quarterly) for exactly this reason. <strong>Take-away:</strong> schedule refresher practice for accuracy-critical skills before half the gain is gone.</span>
+        </span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 KNOWLEDGE CHECK -->
+  <section class="screen" data-screen data-gate="kc">
+    <div class="inner">
+      <div class="kc-card">
+        <div class="eyebrow">Knowledge check</div>
+        <div class="kc-q">An OT is training a patient to use a new prosthetic hand. On Monday, the patient practices a grip for holding a cup, then immediately practices a very similar grip for holding a toothbrush. On Wednesday, the patient keeps mixing up the cup grip. What best explains this, and what should the OT change?</div>
+        <div id="kcChoice">
+          <button type="button" class="kc-opt" data-correct="0">Decay: two days without practice is long enough for the cup grip to fade, so the OT should practice more often</button>
+          <button type="button" class="kc-opt" data-correct="1">Retroactive interference: learning the similar toothbrush grip right afterward disrupted the cup grip, so the OT should separate the two grips in time or make their differences explicit</button>
+          <button type="button" class="kc-opt" data-correct="0">Proactive interference: the cup grip disrupted learning the toothbrush grip, so the OT should teach the toothbrush grip first</button>
+          <button type="button" class="kc-opt" data-correct="0">Retrieval failure: the clinic was too noisy for the patient to concentrate</button>
+        </div>
+        <div id="kcFb" role="status" style="margin-top:14px;font-size:14.5px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 SUMMARY -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <div class="eyebrow">What you can now do</div>
+        <h2>Summary &amp; the next step</h2>
+        <ul class="obj-list">
+          <li><span class="obj-num">1</span><span class="txt">We forget through <strong>decay, interference, and retrieval failure</strong>. Working memory loses information to decay and interference; long-term memory mostly to interference and retrieval failure.</span></li>
+          <li><span class="obj-num">2</span><span class="txt">Movement information in working memory fades <strong>fast</strong>: steeply over the first ~20 seconds, then more slowly. Rehearsal reduces the loss.</span></li>
+          <li><span class="obj-num">3</span><span class="txt"><strong>Proactive</strong> interference: old learning disrupts new. <strong>Retroactive</strong>: new learning disrupts old. Both are worst for similar skills.</span></li>
+          <li><span class="obj-num">4</span><span class="txt">Over months, skills lose about half their training gains in roughly <strong>6.5 months (accuracy)</strong> to <strong>13 months (speed)</strong>. Discrete and cognitive skills fade fastest.</span></li>
+          <li><span class="obj-num">5</span><span class="txt">Plan practice accordingly: <strong>separate or contrast similar skills</strong>, and <strong>schedule refreshers</strong> for accuracy-critical skills.</span></li>
+        </ul>
+        <div class="callout why" style="margin-top:18px">
+          <span class="clabel">Next up</span>
+          <p><strong>Lesson 3: Remembering Movements.</strong> How the match between practice and test conditions, memory strategies, and sleep help you keep what you learn.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+
+<nav class="navbar" aria-label="Lesson navigation">
+  <div class="nav-inner">
+    <button class="btn btn-back" id="btnBack">&larr; Back</button>
+    <div class="dots" id="dots" aria-label="Jump to screen"></div>
+    <span class="lockmsg" id="lockmsg" hidden>Answer to continue</span>
+    <button class="btn btn-next" id="btnNext">Next &rarr;</button>
+  </div>
+</nav>
+
+<script>
+(function(){
+  var screens=[].slice.call(document.querySelectorAll("[data-screen]"));
+  var cur=0, furthest=0, answered={}, TOT=screens.length;
+  document.getElementById("scTot").textContent=TOT;
+  var dotsWrap=document.getElementById("dots");
+  screens.forEach(function(_,i){
+    var b=document.createElement("button");
+    b.className="dotnav"; b.type="button";
+    b.setAttribute("aria-label","Screen "+(i+1)+" of "+TOT);
+    b.onclick=function(){ if(i<=furthest) show(i); };
+    dotsWrap.appendChild(b);
+  });
+  function locked(i){ var g=screens[i].dataset.gate; return g && !answered[g]; }
+  var GATEMSG={ sketch:"Draw your prediction to continue", kc:"Answer to continue"};
+  function show(i){
+    screens[cur].classList.remove("active");
+    cur=i; screens[cur].classList.add("active");
+    if(cur>furthest) furthest=cur;
+    document.getElementById("scNow").textContent=cur+1;
+    document.getElementById("pfill").style.width=(cur/(TOT-1)*100)+"%";
+    document.getElementById("btnBack").disabled=(cur===0);
+    var nx=document.getElementById("btnNext"), last=(cur===TOT-1);
+    nx.textContent=last?"Finish":"Next →";
+    nx.disabled=!last && locked(cur);
+    var lm=document.getElementById("lockmsg");
+    lm.hidden=!(!last && locked(cur));
+    lm.textContent=GATEMSG[screens[cur].dataset.gate]||"Answer to continue";
+    [].forEach.call(dotsWrap.children,function(d,j){
+      d.className="dotnav"+(j===cur?" cur":(j<=furthest?" done":""));
+      d.disabled=j>furthest;
+    });
+    window.scrollTo(0,0);
+    var h=screens[cur].querySelector("h1,h2");
+    if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}
+  }
+  function go(d){ var t=cur+d; if(t<0||t>=TOT)return; if(d>0&&locked(cur))return; show(t); }
+  document.getElementById("btnNext").onclick=function(){go(1);};
+  document.getElementById("btnBack").onclick=function(){go(-1);};
+  document.addEventListener("keydown",function(e){
+    if(e.target.matches("input,textarea"))return;
+    if(e.key==="ArrowRight")go(1);
+    if(e.key==="ArrowLeft")go(-1);
+  });
+  function openGate(g){ answered[g]=true; if(screens[cur].dataset.gate===g){ document.getElementById("btnNext").disabled=false; document.getElementById("lockmsg").hidden=true; } }
+  window.doFlip=function(card){ card.classList.toggle("flipped"); };
+  function isActive(el){ var s=el.closest("[data-screen]"); return s && s.classList.contains("active"); }
+
+
+  // ---------- Prediction sketch ----------
+  var SKETCH=[];  // points in 560x340 canvas coords
+  var PLOT={x0:70,x1:530,y0:30,y1:290};  // shared plot box (sketch + reveal chart)
+  (function(){
+    var cv=document.getElementById("skCanvas"); if(!cv) return;
+    var ctx=cv.getContext("2d"), W=560, H=340, dpr=Math.min(window.devicePixelRatio||1,2);
+    cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
+    var down=false, msg=document.getElementById("skMsg");
+    function axes(){
+      ctx.clearRect(0,0,W,H); ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle="#2c3e50"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(PLOT.x0,PLOT.y0-10); ctx.lineTo(PLOT.x0,PLOT.y1); ctx.lineTo(PLOT.x1+10,PLOT.y1); ctx.stroke();
+      ctx.fillStyle="#5a6a78"; ctx.font="bold 13px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("Wait before reproducing (seconds)",(PLOT.x0+PLOT.x1)/2,H-14);
+      ctx.font="12px sans-serif"; ctx.fillText("5",PLOT.x0+4,PLOT.y1+18); ctx.fillText("120",PLOT.x1,PLOT.y1+18);
+      ctx.save(); ctx.translate(22,(PLOT.y0+PLOT.y1)/2); ctx.rotate(-Math.PI/2); ctx.font="bold 13px sans-serif"; ctx.fillText("Error",0,0); ctx.restore();
+      ctx.font="11px sans-serif"; ctx.textAlign="left"; ctx.fillText("small",PLOT.x0-44,PLOT.y1-4); ctx.fillText("large",PLOT.x0-44,PLOT.y0+8);
+      if(SKETCH.length>1){ ctx.strokeStyle="#e0a458"; ctx.lineWidth=4; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.beginPath(); SKETCH.forEach(function(p,i){ i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); }); ctx.stroke(); }
+    }
+    function pos(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
+    function add(p){
+      var x=Math.max(PLOT.x0,Math.min(PLOT.x1,p[0])), y=Math.max(PLOT.y0,Math.min(PLOT.y1,p[1]));
+      if(SKETCH.length && x<=SKETCH[SKETCH.length-1][0]) return;   // keep it a function of time (left to right)
+      SKETCH.push([x,y]); axes();
+    }
+    function check(){
+      if(!SKETCH.length) return;
+      var span=(SKETCH[SKETCH.length-1][0]-SKETCH[0][0])/(PLOT.x1-PLOT.x0);
+      if(span>=0.6 && SKETCH.length>=8){ msg.innerHTML="&#10003; Prediction saved. Press <strong>Next</strong> to try the experiment yourself."; openGate("sketch"); }
+      else msg.innerHTML="Keep going: draw across most of the graph, from left to right.";
+    }
+    cv.addEventListener("pointerdown",function(e){ e.preventDefault(); try{cv.setPointerCapture(e.pointerId);}catch(x){} down=true; if(SKETCH.length && pos(e)[0]<SKETCH[SKETCH.length-1][0]-10) SKETCH=[]; add(pos(e)); });
+    cv.addEventListener("pointermove",function(e){ if(down) add(pos(e)); });
+    cv.addEventListener("pointerup",function(){ down=false; check(); });
+    cv.addEventListener("pointercancel",function(){ down=false; });
+    document.getElementById("skClear").addEventListener("click",function(){ SKETCH=[]; axes(); msg.innerHTML="Draw a line from left to right across the graph."; });
+    axes();
+  })();
+
+  // ---------- Demo 1: find the target ----------
+  var POS_RESULTS=[];
+  (function(){
+    var cv=document.getElementById("psCanvas"); if(!cv) return;
+    var ctx=cv.getContext("2d"), W=560, H=150, dpr=Math.min(window.devicePixelRatio||1,2);
+    cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
+    var X0=44, X1=524, Y=78, SHOW=X0+22;
+    var GAIN=0.3;   // handle moves 0.3 px per mouse unit, so the hand has to move about 3x farther than usual
+    var DELAYS=[15,3,30,3,30,15];
+    // Mouse users get pointer lock: the system pointer vanishes and only relative movement is used.
+    var FINE=!!(window.matchMedia && window.matchMedia("(pointer:fine)").matches);
+    // MODE: "lock" = pointer lock (pointer vanishes, relative movement, gain GAIN)
+    //       "rel"  = fallback if the browser/iframe refuses pointer lock: press anywhere, handle moves by drag distance x GAIN_REL, pointer hidden over the track
+    //       "touch"= phones/tablets: drag from the start circle
+    var MODE=FINE ? (("requestPointerLock" in cv) ? "lock" : "rel") : "touch";
+    var GAIN_REL=0.5, downX=0, baseHx=0, lockTimer=null;
+    var LOCK=(MODE==="lock");
+    var trial=0, phase="learn", stop=0, hx=X0, dragging=false, hitStop=false, release=null, timer=null, locked=false;
+    var elT=document.getElementById("psTrial"), elD=document.getElementById("psDelay"), elP=document.getElementById("psPhase"), msg=document.getElementById("psMsg"),
+        wait=document.getElementById("psWait"), num=document.getElementById("psNum"), left=document.getElementById("psLeft"), nextB=document.getElementById("psNext"),
+        tbody=document.querySelector("#psTable tbody"), res=document.getElementById("psResult");
+    var actx=null;
+    function audio(){ try{ if(!actx){ var AC=window.AudioContext||window.webkitAudioContext; if(AC) actx=new AC(); } if(actx&&actx.state==="suspended") actx.resume(); }catch(e){} }
+    function clunk(){
+      if(!actx) return;
+      try{
+        var t=actx.currentTime;
+        var comp=actx.createDynamicsCompressor(); comp.threshold.value=-18; comp.knee.value=6; comp.ratio.value=8; comp.attack.value=0.001; comp.release.value=0.1;
+        var master=actx.createGain(); master.gain.value=2.2; comp.connect(master); master.connect(actx.destination);
+        var o=actx.createOscillator(), g=actx.createGain();
+        o.type="square"; o.frequency.setValueAtTime(320,t); o.frequency.exponentialRampToValueAtTime(110,t+0.12);
+        g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(1.0,t+0.004); g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
+        o.connect(g); g.connect(comp); o.start(t); o.stop(t+0.24);
+        var len=Math.floor(actx.sampleRate*0.06), buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0);
+        for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5);
+        var n=actx.createBufferSource(), f=actx.createBiquadFilter(), ng=actx.createGain();
+        f.type="lowpass"; f.frequency.value=3000; ng.gain.value=1.0;
+        n.buffer=buf; n.connect(f); f.connect(ng); ng.connect(comp); n.start(t);
+      }catch(e){}
+    }
+    function setPhase(p,label,cls){ phase=p; elP.textContent=label; elP.className="phase-pill "+cls; }
+    function say(h){ msg.innerHTML=h; }
+    var RED='<strong style="color:#d1495b">red target line</strong>';
+    function toRel(){
+      if(MODE!=="lock" || document.pointerLockElement===cv) return; MODE="rel"; LOCK=false; clearTimeout(lockTimer);
+      cv.style.cursor="none";
+      say("Your browser didn&rsquo;t allow the full &ldquo;blindfold,&rdquo; so here&rsquo;s a simpler version: <strong>press near the left end of the track and drag right</strong>. Your pointer is hidden while it&rsquo;s over the track; go by the <strong>feel of your hand</strong>, not the pointer.");
+      draw();
+    }
+    function lock(){
+      clearTimeout(lockTimer); lockTimer=setTimeout(function(){ if(!locked) toRel(); },700);
+      try{ var pr=cv.requestPointerLock({unadjustedMovement:true}); if(pr && pr.catch) pr.catch(function(){ try{ cv.requestPointerLock(); }catch(e){} }); }
+      catch(e){ try{ cv.requestPointerLock(); }catch(x){} }
+    }
+    function unlock(){ try{ if(document.pointerLockElement===cv) document.exitPointerLock(); }catch(e){} }
+    function learnPrompt(){
+      if(LOCK && !locked) say("<strong>Click the track once</strong> to begin. Your mouse pointer will disappear (press Esc if you ever need it back).");
+      else if(LOCK) say("Now <strong>move the mouse right</strong> (no button needed) to the "+RED+".");
+      else if(MODE==="rel") say("Press near the <strong>left end of the track</strong>, hold, and drag right to the "+RED+".");
+      else say("Press and hold on the <strong>start circle</strong>, then slide right to the "+RED+".");
+    }
+    function newTrial(){
+      stop=X0+(0.35+Math.random()*0.5)*(X1-X0); hx=X0; hitStop=false; release=null; dragging=false;
+      elT.textContent=trial+1; elD.textContent=DELAYS[trial]+" s"; nextB.hidden=true; wait.hidden=true;
+      setPhase("learn","Learn","w"); if(MODE==="rel") cv.style.cursor="none"; learnPrompt(); draw();
+    }
+    function draw(showAnswer){
+      ctx.clearRect(0,0,W,H); ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H);
+      ctx.lineCap="round"; ctx.strokeStyle="#dfe6ea"; ctx.lineWidth=14; ctx.beginPath(); ctx.moveTo(X0,Y); ctx.lineTo(X1,Y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(X0,Y,17,0,7); ctx.fillStyle=(phase==="learn"||phase==="repro")?"#2e8b57":"#9ec9cf"; ctx.fill();
+      ctx.fillStyle="#fff"; ctx.font="bold 10px sans-serif"; ctx.textAlign="center"; ctx.fillText("START",X0,Y+3);
+      if(phase==="learn" && !hitStop){
+        ctx.strokeStyle="#d1495b"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(stop,Y-28); ctx.lineTo(stop,Y+28); ctx.stroke();
+        ctx.fillStyle="#d1495b"; ctx.font="bold 12px sans-serif"; ctx.textAlign="center"; ctx.fillText("target",stop,Y-34);
+      }
+      if(showAnswer){
+        ctx.strokeStyle="#d1495b"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(stop,Y-30); ctx.lineTo(stop,Y+30); ctx.stroke();
+        ctx.fillStyle="#d1495b"; ctx.font="bold 12px sans-serif"; ctx.fillText("the target",stop,Y-36);
+        ctx.strokeStyle="#e0a458"; ctx.beginPath(); ctx.moveTo(release,Y-22); ctx.lineTo(release,Y+22); ctx.stroke();
+        ctx.fillStyle="#9c6a1c"; ctx.fillText("you",release,Y+40);
+      } else if((phase==="learn"||phase==="repro") && hx<SHOW){
+        ctx.beginPath(); ctx.arc(hx,Y,12,0,7); ctx.fillStyle="#e0a458"; ctx.fill();
+      }
+      if(phase==="learn" && hitStop && dragging){ ctx.fillStyle="#9c6a1c"; ctx.font="bold 18px sans-serif"; ctx.fillText(MODE==="lock"?"Target reached!":"Target reached – release",W/2,32); }
+      if(phase==="return"){ ctx.fillStyle="#3d5a80"; ctx.font="bold 17px sans-serif"; ctx.fillText("← slide back to START (no button needed)",W/2,32); }
+    }
+    function hitCheck(){ if(phase==="learn" && hx>=stop-0.5 && !hitStop){ hitStop=true; clunk(); if(navigator.vibrate) try{navigator.vibrate(40);}catch(x){} } }
+    function endPress(){
+      if(phase==="learn"){
+        if(!hitStop){ say("Keep going: press and hold again and slide right until the red line disappears."); draw(); return; }
+        if(MODE==="lock"){ setPhase("return","Return","w"); say("Now slide your mouse back <strong>left</strong> to the start. No button needed."); draw(); }
+        else startWait();
+      } else if(phase==="repro"){
+        if(hx-X0<15){ say("Slide right, then release where you think the target was."); draw(); return; }
+        release=hx; finishTrial();
+      }
+    }
+
+    // ----- pointer-lock (mouse) mode -----
+    var reachTimer=null;
+    var REPRO="Move the mouse right <strong>by feel</strong> (not by the pointer), then <strong>click once</strong> where you think the target was.";
+    document.addEventListener("pointerlockchange",function(){
+      if(MODE!=="lock") return;
+      locked=(document.pointerLockElement===cv); skipNext=true; if(locked) clearTimeout(lockTimer);
+      if(locked){ if(phase==="learn") learnPrompt(); else if(phase==="repro") say(REPRO); else if(phase==="return") say("Move your mouse back <strong>left</strong> to the start."); }
+      else { if(phase==="learn"||phase==="return"||phase==="repro"||phase==="wait") say("Your pointer is back. <strong>Click the track</strong> to continue."+(phase==="wait"?" (Keep counting.)":"")); }
+      draw();
+    });
+    // In pointer-lock mode no button needs to be held: moving the mouse moves the handle, and a single click marks the reproduced position.
+    cv.addEventListener("mousedown",function(e){
+      if(MODE!=="lock" || e.button!==0) return;
+      audio();
+      if(!locked){ if(phase!=="done") lock(); return; }
+      if(phase==="repro"){
+        if(hx-X0<15){ say("Move the mouse right first, then click where you think the target was."); return; }
+        release=hx; finishTrial();
+      }
+    });
+    document.addEventListener("mousemove",function(e){
+      if(MODE!=="lock" || !locked) return;
+      var mx=e.movementX||0;
+      if(skipNext){ skipNext=false; return; }      // first event after locking can carry a bogus jump
+      if(Math.abs(mx)>250) return;                 // ignore other spurious spikes
+      var dx=mx*GAIN;
+      if(phase==="learn" && !hitStop){
+        hx=Math.max(X0,Math.min(stop,hx+dx)); hitCheck();
+        if(hitStop){ dragging=true; say("Target reached!"); clearTimeout(reachTimer);
+          reachTimer=setTimeout(function(){ dragging=false; setPhase("return","Return","w"); say("Now move your mouse back <strong>left</strong> to the start."); draw(); },700); }
+        draw();
+      } else if(phase==="repro"){
+        hx=Math.max(X0,Math.min(X1,hx+dx)); draw();
+      } else if(phase==="return"){
+        hx=Math.max(X0,Math.min(X1,hx+dx)); if(hx<=X0+2){ hx=X0; startWait(); }
+      }
+    });
+
+    // ----- relative-drag fallback (mouse, no pointer lock) and touch mode -----
+    function px(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
+    cv.addEventListener("pointerdown",function(e){
+      if(MODE==="lock") return;
+      if(phase!=="learn" && phase!=="repro") return;
+      var p=px(e);
+      if(MODE==="touch"){
+        if(Math.abs(p[0]-X0)>26 || Math.abs(p[1]-Y)>34){ say("Start on the green <strong>start circle</strong>."); return; }
+        hx=X0;
+      }
+      e.preventDefault(); try{cv.setPointerCapture(e.pointerId);}catch(x){}
+      audio(); dragging=true; cv.style.cursor="none"; downX=p[0]; baseHx=hx; draw();
+    });
+    cv.addEventListener("pointermove",function(e){
+      if(MODE==="lock" || !dragging) return;
+      var p=px(e), lim=(phase==="learn")?stop:X1;
+      var nx=(MODE==="touch")? p[0] : baseHx+(p[0]-downX)*GAIN_REL;
+      hx=Math.max(X0,Math.min(lim,nx)); hitCheck(); draw();
+    });
+    function up(){ if(MODE==="lock" || !dragging) return; dragging=false; if(MODE==="touch" && phase==="learn" && !hitStop){ hx=X0; } endPress(); }
+    cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
+
+    function startWait(){
+      setPhase("wait","Wait","b"); hx=X0; draw();
+      var d=DELAYS[trial], t0=Date.now();
+      num.textContent=100+Math.floor(Math.random()*800); wait.hidden=false;
+      say(MODE==="lock"?"Keep your hand still and keep counting.":"Keep counting.");
+      left.textContent=d; var bar=document.getElementById("psBar"), lw=left.parentNode; bar.style.width="100%"; lw.classList.remove("last");
+      timer=setInterval(function(){
+        var el=(Date.now()-t0)/1000, l=Math.max(0,Math.ceil(d-el)); left.textContent=l;
+        bar.style.width=Math.max(0,100*(1-el/d))+"%"; lw.classList.toggle("last",l<=3);
+        if(el>=d){ clearInterval(timer); wait.hidden=true; setPhase("repro","Reproduce","a"); hx=X0;
+          say(MODE==="lock"?(locked?"Stop counting. "+REPRO:"Stop counting. <strong>Click the track</strong>, then "+REPRO.charAt(0).toLowerCase()+REPRO.slice(1)):(MODE==="rel"?"Stop counting. Press near the <strong>left end of the track</strong> and drag <strong>by feel</strong> (not by the pointer) to where you think the target was, then release.":"Stop counting. Press on the <strong>start circle</strong> and slide <strong>by feel</strong> to where the target was, then release."));
+          draw(); }
+      },200);
+    }
+    function finishTrial(){
+      unlock(); cv.style.cursor="";
+      var dist=stop-X0, pct=Math.abs(release-stop)/dist*100, over=release>stop;
+      POS_RESULTS.push({delay:DELAYS[trial],pct:pct});
+      setPhase("done","Result","w"); draw(true);
+      var row=document.createElement("tr"); row.innerHTML="<td>"+(trial+1)+"</td><td>"+DELAYS[trial]+" s</td><td><strong>"+pct.toFixed(0)+"%</strong> of the distance ("+(over?"too far":"too short")+")</td>"; tbody.appendChild(row);
+      say("You were off by about <strong>"+pct.toFixed(0)+"%</strong> of the distance ("+(over?"past":"short of")+" the target).");
+      trial++;
+      if(trial<DELAYS.length){ nextB.hidden=false; } else summary();
+    }
+    function avg(d){ var a=POS_RESULTS.filter(function(r){return r.delay===d;}); return a.reduce(function(s,r){return s+r.pct;},0)/a.length; }
+    function summary(){
+      var a3=avg(3),a15=avg(15),a30=avg(30);
+      var t="Average error (as % of the distance): <strong>3 s: "+a3.toFixed(0)+"%</strong> &middot; <strong>15 s: "+a15.toFixed(0)+"%</strong> &middot; <strong>30 s: "+a30.toFixed(0)+"%</strong>. ";
+      t+=(a30>a3)?"Your error grew as the wait got longer, the same pattern Adams and Dijkstra found.":"Your error didn&rsquo;t grow with the wait this time. With only two trials per wait, results are noisy; the lab study averaged many trials and people.";
+      res.innerHTML=t+" Press <strong>Next</strong> to compare with the real data."; res.hidden=false;
+      var y=document.getElementById("adYours"); if(y) y.innerHTML="<strong>Your Find the target results:</strong> "+t;
+    }
+    nextB.addEventListener("click",newTrial);
+    document.getElementById("psReset").addEventListener("click",function(){ clearInterval(timer); unlock(); trial=0; POS_RESULTS=[]; tbody.innerHTML=""; res.hidden=true; newTrial(); });
+    newTrial();
+  })();
+
+  // ---------- Reveal chart (sketch vs Adams & Dijkstra) ----------
+  (function(){
+    var box=document.getElementById("adChart"); if(!box) return;
+    var XS=[5,10,15,20,50,80,120], YS=[12.7,14.4,18.0,20.0,24.0,28.3,27.5], YMAX=32, shown=false;
+    function sx(t){ return PLOT.x0+(t-5)/(120-5)*(PLOT.x1-PLOT.x0); }
+    function sy(v){ return PLOT.y1-v/YMAX*(PLOT.y1-PLOT.y0); }
+    function render(){
+      var s='<svg viewBox="0 0 560 340" role="img" aria-label="Your predicted curve compared with Adams and Dijkstra data">';
+      s+='<path d="M'+PLOT.x0+' '+(PLOT.y0-10)+' V'+PLOT.y1+' H'+(PLOT.x1+10)+'" fill="none" stroke="#2c3e50" stroke-width="2"/>';
+      s+='<text x="'+((PLOT.x0+PLOT.x1)/2)+'" y="326" font-size="13" font-weight="700" text-anchor="middle" fill="#5a6a78">Wait before reproducing (seconds)</text>';
+      XS.forEach(function(t){ s+='<text x="'+sx(t)+'" y="'+(PLOT.y1+18)+'" font-size="11" text-anchor="middle" fill="#7a8a99">'+t+'</text>'; });
+      s+='<text transform="rotate(-90 22 160)" x="22" y="160" font-size="13" font-weight="700" text-anchor="middle" fill="#5a6a78">Error'+(shown?' (mm)':'')+'</text>';
+      if(shown){ [0,10,20,30].forEach(function(v){ s+='<line x1="'+PLOT.x0+'" x2="'+PLOT.x1+'" y1="'+sy(v)+'" y2="'+sy(v)+'" stroke="#eef2f4"/><text x="'+(PLOT.x0-8)+'" y="'+(sy(v)+4)+'" font-size="11" text-anchor="end" fill="#7a8a99">'+v+'</text>'; }); }
+      if(SKETCH.length>1) s+='<polyline points="'+SKETCH.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1);}).join(" ")+'" fill="none" stroke="#e0a458" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>';
+      else s+='<text x="300" y="160" font-size="13" text-anchor="middle" fill="#7a8a99">(No sketch saved: go back one page to draw yours.)</text>';
+      if(shown){
+        s+='<rect x="'+sx(5)+'" y="'+PLOT.y0+'" width="'+(sx(20)-sx(5))+'" height="'+(PLOT.y1-PLOT.y0)+'" fill="#1a7f8e" opacity=".07"/>';
+        s+='<text x="'+((sx(5)+sx(20))/2)+'" y="'+(PLOT.y0+14)+'" font-size="11" font-weight="700" text-anchor="middle" fill="#146470">steep</text>';
+        s+='<polyline points="'+XS.map(function(t,i){return sx(t)+","+sy(YS[i]);}).join(" ")+'" fill="none" stroke="#1a7f8e" stroke-width="3.5"/>';
+        XS.forEach(function(t,i){ s+='<circle cx="'+sx(t)+'" cy="'+sy(YS[i])+'" r="5" fill="#fff" stroke="#1a7f8e" stroke-width="3"/>'; });
+      }
+      box.innerHTML=s+'</svg>';
+    }
+    document.getElementById("adShow").addEventListener("click",function(){ shown=true; render(); this.hidden=true; document.getElementById("adLeg").hidden=false; document.getElementById("adAfter").hidden=false; });
+    window.renderReveal=render;
+    render();
+  })();
+
+  // ---------- Demo 2: visuomotor rotation ----------
+  (function(){
+    var cv=document.getElementById("tcCanvas"); if(!cv) return;
+    var ctx=cv.getContext("2d"), W=500, H=460, CX=250, CY=230, R=170, RS=14, RT=16, dpr=Math.min(window.devicePixelRatio||1,2);
+    cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
+    var PH=[{n:8,rot:0,label:"Warm-up",cls:"w"},{n:24,rot:30,label:"World A",cls:"a"},{n:24,rot:-30,label:"World B",cls:"b"},{n:16,rot:30,label:"Back to World A",cls:"a"}];
+    var plan=[]; PH.forEach(function(p,pi){ for(var c=0;c<p.n/8;c++){ var d=[0,1,2,3,4,5,6,7]; for(var i=7;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=d[i];d[i]=d[j];d[j]=t;} d.forEach(function(k){ plan.push({ph:pi,ang:k*45}); }); } });
+    var state="idle", ti=0, hand=null, cursor=null, holdT=0, errs=[], initErr=null, flash=0;
+    var elN=document.getElementById("tcN"), elPh=document.getElementById("tcPhase"), elE=document.getElementById("tcErr"), msg=document.getElementById("tcMsg"),
+        startB=document.getElementById("tcStart"), chart=document.getElementById("tcChart"), res=document.getElementById("tcResult");
+    function rot(dx,dy,deg){ var a=deg*Math.PI/180; return [dx*Math.cos(a)-dy*Math.sin(a), dx*Math.sin(a)+dy*Math.cos(a)]; }
+    function tpos(){ var k=(state==="fb")?ti-1:ti; var a=plan[Math.min(k,plan.length-1)].ang*Math.PI/180; return [CX+R*Math.cos(a), CY-R*Math.sin(a)]; }
+    function wrap(d){ while(d>180)d-=360; while(d<-180)d+=360; return d; }
+    function draw(){
+      ctx.clearRect(0,0,W,H); ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle="#eef2f4"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(CX,CY,R,0,7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(CX,CY,RS,0,7); ctx.fillStyle=(state==="return"||state==="idle")?"#9ec9cf":"#e8f4f6"; ctx.fill(); ctx.strokeStyle="#1a7f8e"; ctx.lineWidth=2; ctx.stroke();
+      if(state==="reach"||state==="fb"){ var t=tpos(); ctx.beginPath(); ctx.arc(t[0],t[1],RT,0,7); ctx.fillStyle=(state==="fb"&&flash)? "#2e8b57":"#e0a458"; ctx.fill(); }
+      if(state==="reach" && cursor){ ctx.beginPath(); ctx.arc(cursor[0],cursor[1],6,0,7); ctx.fillStyle="#2c3e50"; ctx.fill(); }
+      if(state==="fb" && cursor){ ctx.beginPath(); ctx.arc(cursor[0],cursor[1],6,0,7); ctx.fillStyle="#d1495b"; ctx.fill(); }
+      if((state==="return"||state==="idle") && hand){ ctx.beginPath(); ctx.arc(hand[0],hand[1],5,0,7); ctx.fillStyle="#9aa8b3"; ctx.fill(); }
+      if(state==="done"){ ctx.fillStyle="#146470"; ctx.font="bold 18px sans-serif"; ctx.textAlign="center"; ctx.fillText("Done! See your results below.",CX,CY-40); }
+    }
+    function setPhaseLabel(){ var p=PH[plan[Math.min(ti,plan.length-1)].ph]; elPh.textContent=p.label; elPh.className="phase-pill "+p.cls; }
+    function pos(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
+    function onMove(e){
+      if(state==="idle"||state==="done") { hand=pos(e); draw(); return; }
+      hand=pos(e);
+      if(state==="return"){
+        var d=Math.hypot(hand[0]-CX,hand[1]-CY);
+        if(d<=RS){ if(!holdT) holdT=performance.now(); if(performance.now()-holdT>250){ state="reach"; initErr=null; cursor=[CX,CY]; holdT=0; msg.innerHTML="Go! One quick, straight move to the target."; } }
+        else holdT=0;
+      } else if(state==="reach"){
+        var v=rot(hand[0]-CX,hand[1]-CY,PH[plan[ti].ph].rot); cursor=[CX+v[0],CY+v[1]];
+        var dist=Math.hypot(v[0],v[1]);
+        if(initErr===null && dist>=60){ var ca=Math.atan2(-(v[1]),v[0])*180/Math.PI; initErr=wrap(ca-plan[ti].ang); }
+        if(dist>=R){
+          if(initErr===null){ var ca2=Math.atan2(-(v[1]),v[0])*180/Math.PI; initErr=wrap(ca2-plan[ti].ang); }
+          errs.push({ph:plan[ti].ph,e:initErr}); elE.textContent=Math.round(initErr)+"°";
+          var tp=tpos(); flash=Math.hypot(cursor[0]-tp[0],cursor[1]-tp[1])<=RT+6;
+          state="fb"; ti++; elN.textContent=ti;
+          setTimeout(function(){ if(state!=="fb") return; if(ti>=plan.length){ finish(); return; } var prev=plan[ti-1].ph; state="return"; setPhaseLabel(); msg.innerHTML=(plan[ti].ph!==prev? "<strong>New part: "+PH[plan[ti].ph].label+".</strong> ":"")+"Back to the center circle."; draw(); },450);
+        }
+      }
+      draw();
+    }
+    cv.addEventListener("pointermove",onMove);
+    cv.addEventListener("pointerdown",function(e){ if(e.pointerType!=="mouse"){ e.preventDefault(); } onMove(e); });
+    startB.addEventListener("click",function(){ if(state!=="idle") return; try{ cv.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} state="return"; ti=0; errs=[]; elN.textContent=0; setPhaseLabel(); startB.disabled=true; msg.innerHTML="Move your cursor into the <strong>center circle</strong> and hold still."; draw(); });
+    function mean(a){ return a.reduce(function(s,x){return s+x;},0)/a.length; }
+    function finish(){
+      state="done"; draw();
+      var byPh=[0,1,2,3].map(function(p){ return errs.filter(function(r){return r.ph===p;}).map(function(r){return r.e;}); });
+      var aStart=mean(byPh[1].slice(0,4).map(Math.abs)), aEnd=mean(byPh[1].slice(-4).map(Math.abs)), bStart=mean(byPh[2].slice(0,4).map(Math.abs)), a2Start=mean(byPh[3].slice(0,4).map(Math.abs));
+      // chart
+      var Wc=560,Hc=270,L=46,Rr=14,T=16,B=226, n=errs.length, xw=(Wc-L-Rr)/n;
+      function y(v){ v=Math.max(-90,Math.min(90,v)); return T+(90-v)/180*(B-T); }
+      var s='<svg viewBox="0 0 '+Wc+' '+Hc+'" role="img" aria-label="Reach error by trial">';
+      var x=L; PH.forEach(function(p){ var w=p.n*xw, col=p.cls==="a"?"#e8f4f6":(p.cls==="b"?"#fdf3e0":"#f3f5f7");
+        s+='<rect x="'+x+'" y="'+T+'" width="'+w+'" height="'+(B-T)+'" fill="'+col+'"/><text x="'+(x+w/2)+'" y="'+(B+16)+'" font-size="11" font-weight="700" text-anchor="middle" fill="#5a6a78">'+p.label+'</text>'; x+=w; });
+      [-60,-30,0,30,60].forEach(function(v){ s+='<line x1="'+L+'" x2="'+(Wc-Rr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===0?"#9aa8b3":"#e1e7eb")+'"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" font-size="10.5" text-anchor="end" fill="#7a8a99">'+v+'°</text>'; });
+      s+='<polyline points="'+errs.map(function(r,i){return (L+xw*(i+0.5)).toFixed(1)+","+y(r.e).toFixed(1);}).join(" ")+'" fill="none" stroke="#2c3e50" stroke-width="1.5" opacity=".5"/>';
+      errs.forEach(function(r,i){ s+='<circle cx="'+(L+xw*(i+0.5)).toFixed(1)+'" cy="'+y(r.e).toFixed(1)+'" r="2.8" fill="#2c3e50"/>'; });
+      s+='<text transform="rotate(-90 12 '+((T+B)/2)+')" x="12" y="'+((T+B)/2)+'" font-size="11" text-anchor="middle" fill="#7a8a99">direction error</text>';
+      s+='<text x="'+(Wc/2)+'" y="'+(Hc-4)+'" font-size="11" text-anchor="middle" fill="#7a8a99">reach number</text></svg>';
+      chart.innerHTML=s; chart.hidden=false;
+      var t="The cursor was rotated 30&deg; one way in World A and 30&deg; the other way in World B. Your first reaches in World A were about <strong>"+Math.round(aStart)+"&deg;</strong> off, and by the end of A you were down to about <strong>"+Math.round(aEnd)+"&deg;</strong>. ";
+      t+="<br><br><strong>Proactive interference:</strong> your first reaches in World B were about <strong>"+Math.round(bStart)+"&deg;</strong> off"+(bStart>aStart?", worse than your start in A, because your adjustment to A carried over.":". (In most people this is worse than the start of A, because the adjustment to A carries over.)");
+      t+="<br><br><strong>Retroactive interference:</strong> back in World A, your first reaches were about <strong>"+Math.round(a2Start)+"&deg;</strong> off"+(a2Start>aEnd+5?", far worse than where you finished A. Learning B undid much of A.":". (In most people they are far worse than where A finished, because learning B undoes much of A.)");
+      res.innerHTML=t; res.hidden=false;
+      msg.innerHTML="All 72 reaches done.";
+    }
+    document.getElementById("tcReset").addEventListener("click",function(){ state="idle"; ti=0; errs=[]; elN.textContent=0; elE.textContent="–"; startB.disabled=false; chart.hidden=true; res.hidden=true; elPh.textContent="Warm-up"; elPh.className="phase-pill w"; msg.innerHTML="Press <strong>Start</strong>, then move your cursor into the center circle."; draw(); });
+    draw();
+  })();
+
+  // ---------- Sorting (proactive / retroactive) ----------
+  (function(){
+    var wrap=document.getElementById("ifWrap"); if(!wrap) return;
+    var items=[].slice.call(wrap.querySelectorAll(".sort-item")), tally=document.getElementById("ifTally");
+    function count(){ var n=items.filter(function(it){return it.classList.contains("done");}).length; tally.textContent=n===items.length?"All sorted ✓":n+" / "+items.length+" sorted"; }
+    items.forEach(function(it){
+      it.addEventListener("click",function(e){
+        var b=e.target.closest(".sort-opt"); if(!b||it.classList.contains("done")) return;
+        if(b.dataset.v===it.dataset.ans){ b.classList.remove("no"); b.classList.add("ok"); it.classList.add("done"); [].forEach.call(it.querySelectorAll(".sort-opt"),function(x){x.disabled=true;}); count(); }
+        else b.classList.add("no");
+      });
+    });
+  })();
+
+  // ---------- Fade slider ----------
+  (function(){
+    var sl=document.getElementById("fadeSlider"); if(!sl) return;
+    var H={Acc:6.5,Mix:11,Spd:13};
+    function upd(){ var m=+sl.value; document.getElementById("fadeMo").textContent=m;
+      Object.keys(H).forEach(function(k){ var p=100*Math.pow(0.5,m/H[k]); document.getElementById("f"+k).style.width=p+"%"; document.getElementById("p"+k).textContent=Math.round(p)+"%"; }); }
+    sl.addEventListener("input",upd); upd();
+  })();
+
+  // ---------- Which fades faster ----------
+  (function(){
+    var wrap=document.getElementById("ffWrap"); if(!wrap) return;
+    [].forEach.call(wrap.querySelectorAll(".ff-item"),function(it){
+      it.addEventListener("click",function(e){
+        var b=e.target.closest(".ff-opt"); if(!b||it.classList.contains("done")) return;
+        if(b.dataset.v===it.dataset.ans){ b.classList.add("ok"); it.classList.add("done"); [].forEach.call(it.querySelectorAll(".ff-opt"),function(x){x.disabled=true;}); }
+        else b.classList.add("no");
+      });
+    });
+  })();
+
+  // ---------- Knowledge check ----------
+  (function(){
+    var wrap=document.getElementById("kcChoice"); if(!wrap) return;
+    var fb=document.getElementById("kcFb"); var done=false;
+    wrap.addEventListener("click",function(e){
+      var b=e.target.closest(".kc-opt"); if(!b||done) return;
+      if(b.dataset.correct==="1"){
+        done=true; b.style.borderColor="#2e9e6b"; b.style.background="#eafaf1"; b.style.color="#1d6b47"; fb.style.color="#1d6b47";
+        fb.innerHTML="&#10003; Correct. The second grip was learned right after the first and is very similar, so it disrupted the first: <strong>retroactive interference</strong>. Spacing the two grips apart or contrasting them explicitly reduces the mix-up.";
+        openGate("kc");
+      } else {
+        b.style.borderColor="#d9534f"; b.style.background="#fdeeee"; b.style.color="#a3403c"; fb.style.color="#a3403c";
+        fb.innerHTML="Not quite. Which grip was learned second, and which one is being disrupted?";
+      }
+    });
+  })();
+
+  // redraw reveal chart whenever its screen is shown
+  document.getElementById("btnNext").addEventListener("click",function(){ if(window.renderReveal) setTimeout(window.renderReveal,0); });
+
+  show(0);
+})();
+</script>
+</body>
+</html>
