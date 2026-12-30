@@ -1,691 +1,415 @@
 <!DOCTYPE html>
 <!--
 ===============================================================================
-  HLSC 4025 | Lab 4 - Contextual Interference (Blocked vs. Random Practice)
-  Sequence-production task. Two participants: one practices three 6-key
-  sequences BLOCKED, the other RANDOM. Baseline -> Acquisition -> delay ->
-  Retention. Time (movement time) is the primary measure; errors reported
-  alongside. Builds live results tables for the companion lab document.
+  HLSC 4020 / 4025 | Week 4 practice schedule task: Mix It Up
+  One file, no other files needed.
+
+  WHAT IT DOES
+    Two people learn the same three 6-key sequences. One person practices on a
+    blocked schedule, and the other person practices on a random schedule.
+    Each turn has 3 warm-up tries, 24 practice tries, a 2-minute break, and a
+    memory test (the retention test) with 6 tries and hidden keys.
+    The results page starts with the four times that students copy into their
+    Week 4 submission. Nothing is saved after the page is closed.
+
+  FOR THE INSTRUCTOR
+    To try the app without the 2-minute break, add #preview to the end of the
+    web address. The results page then says that the break was skipped.
+
+  WHERE TO MAKE CHANGES
+    SEQS .............. the three key sequences
+    PRACTICE_EACH ..... practice tries for each sequence (8 x 3 = 24 tries)
+    BREAK_SECONDS ..... length of the break before the memory test
+    PENALTY ........... seconds added for each wrong key in the adjusted time
+    The text for students is in the "screen" sections below. If you change the
+    number of tries, the break, or the names of the four times, change the
+    Week 4 submission in Canvas too.
+
+  Last edited: 2026-12-30 (24 practice tries, keyboard and screen reader access,
+  and new text for the online course)
 ===============================================================================
 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lab 4 — Blocked vs. Random Practice</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice Schedule Task: Mix It Up | HLSC 4025 Module 4</title>
 <style>
   :root{
-    --ink:#2c3e50; --muted:#7a8a99; --line:#e6eaee; --bg:#ffffff;
-    --page:#f5f7f9; --accent:#1a7f8e; --accent-dark:#146470;
-    --accent-soft:#e8f4f6; --gold:#e0a458; --shadow:0 2px 18px rgba(40,60,80,.08);
-    --radius:8px; --green:#2e9e6b; --red:#d9534f; --blocked:#1a7f8e; --random:#b0552a;
+    --ink:#2c3e50; --text:#3d4d5c; --muted:#566574; --line:#e6eaee; --control-line:#6f7d8a; --bg:#ffffff;
+    --page:#f5f7f9; --accent:#1a7f8e; --accent-dark:#146470; --accent-soft:#e8f4f6; --gold:#e0a458;
+    --gold-text:#85570f; --shadow:0 2px 18px rgba(40,60,80,.08); --radius:8px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-padding:70px 0 20px}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    color:var(--ink);background:var(--page);line-height:1.6;-webkit-font-smoothing:antialiased}
-  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
-
-  .topbar{background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:60;
-    display:flex;align-items:center;gap:14px;padding:0 22px;height:56px}
-  .crumb{font-size:13px;color:var(--muted);font-weight:600}
+    color:var(--ink);background:var(--page);line-height:1.6;-webkit-font-smoothing:antialiased;min-height:100vh}
+  [hidden]{display:none!important}
+  :focus-visible{outline:3px solid var(--accent-dark);outline-offset:2px;border-radius:4px}
+  h1:focus,h2:focus,.card:focus{outline:none}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .topbar{background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;padding:14px 22px;min-height:52px}
+  .crumb{font-size:.875rem;color:var(--muted);font-weight:600;line-height:1.4}
   .crumb b{color:var(--ink)}
-  .progress-track{position:absolute;left:0;bottom:-1px;height:3px;width:100%;background:var(--line)}
-  .progress-fill{height:100%;width:0;background:var(--accent);transition:width .45s cubic-bezier(.4,0,.2,1)}
-
-  .inner{max-width:820px;margin:0 auto;width:100%;padding:30px 24px 60px}
-  .eyebrow{font-size:11.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
-  h1{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.5px;margin-bottom:12px}
-  h2{font-size:23px;line-height:1.2;font-weight:800;margin-bottom:12px}
-  h3{font-size:17px;font-weight:750;margin:16px 0 8px}
-  p{font-size:16px;color:#3d4d5c;margin-bottom:12px}
-  strong{color:var(--ink);font-weight:700}
-
-  .card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 28px;margin-bottom:18px}
-  @media(max-width:640px){.card{padding:18px 16px}.inner{padding:22px 14px 48px}h1{font-size:24px}h2{font-size:20px}}
-
-  .callout{border-left:4px solid var(--gold);background:#fdf9f1;padding:14px 18px;border-radius:0 8px 8px 0;margin:14px 0}
-  .callout p{margin:0;font-size:14.5px;color:#5a4a2e}
-  .callout .clabel{font-weight:800;color:var(--gold);font-size:11px;letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:4px}
-  .callout.why{border-left-color:var(--accent);background:var(--accent-soft)}
-  .callout.why p{color:#245a63}
-  .callout.why .clabel{color:var(--accent-dark)}
-
-  .btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border:none;
-    font-size:15px;font-weight:700;padding:12px 24px;border-radius:8px;cursor:pointer;transition:background .2s,transform .1s}
-  .btn:hover{background:var(--accent-dark)}
-  .btn:active{transform:translateY(1px)}
-  .btn:disabled{background:#b9c6cd;cursor:not-allowed}
-  .btn.ghost{background:#fff;color:var(--accent-dark);border:1.5px solid var(--accent)}
-  .btn.ghost:hover{background:var(--accent-soft)}
-  .btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
-
-  .field{margin:14px 0}
-  .field label{display:block;font-size:13px;font-weight:700;color:var(--ink);margin-bottom:5px}
-  .field input{width:100%;max-width:320px;font-size:15px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit}
-  .field input:focus{border-color:var(--accent);outline:none}
-
-  .assign-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
-  .assign-card{flex:1;min-width:220px;border:2px solid var(--line);border-radius:10px;padding:16px;cursor:pointer;transition:border-color .15s,background .15s}
-  .assign-card:hover{border-color:var(--accent)}
-  .assign-card.sel-blocked{border-color:var(--blocked);background:var(--accent-soft)}
-  .assign-card.sel-random{border-color:var(--random);background:#f9ede3}
-  .assign-card .who{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
-  .assign-card .cond{font-size:20px;font-weight:800;margin-top:4px}
-  .assign-card .cond.b{color:var(--blocked)} .assign-card .cond.r{color:var(--random)}
-
-  .hand-banner{display:flex;align-items:center;gap:16px;color:#fff;padding:15px 22px;border-radius:10px;margin-bottom:16px;transition:background .25s}
-  .hand-banner.blocked{background:linear-gradient(135deg,var(--blocked),var(--accent-dark))}
-  .hand-banner.random{background:linear-gradient(135deg,#c8862f,#a5641a)}
-  .hand-banner .who{font-size:12px;font-weight:700;opacity:.9;letter-spacing:.5px}
-  .hand-banner .big{font-size:21px;font-weight:800}
-  .hand-banner .phase{margin-left:auto;font-size:12px;font-weight:700;background:rgba(255,255,255,.20);padding:5px 12px;border-radius:20px;text-align:right}
-
-  .seqdisplay{display:flex;gap:10px;justify-content:center;margin:26px 0 10px;flex-wrap:wrap}
-  .key{width:58px;height:64px;border-radius:10px;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;
-    font-size:26px;font-weight:800;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.05);transition:all .12s}
-  .key.target{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-dark)}
-  .key.next{border-color:var(--gold);background:#fdf4e6;transform:translateY(-3px);box-shadow:0 4px 10px rgba(224,164,88,.3)}
-  .key.hit{border-color:var(--green);background:#e6f6ee;color:var(--green)}
-  .key.miss{border-color:var(--red);background:#fbeaea;color:var(--red)}
-  .key.masked{color:transparent;background:#eef2f4;border-color:var(--line)}
-
-  .prompt{text-align:center;font-size:15px;color:var(--muted);margin:6px 0 2px;min-height:22px}
-  .seqbadge{display:flex;justify-content:center;margin:4px 0 2px}
-  .seqbadge .pill{display:inline-flex;align-items:center;gap:10px;background:var(--accent-soft);color:var(--accent-dark);
-    border:2px solid var(--accent);border-radius:30px;padding:8px 22px;font-weight:800;letter-spacing:1px}
-  .seqbadge .pill .lbl{font-size:12px;text-transform:uppercase;letter-spacing:2px;opacity:.8}
-  .seqbadge .pill .id{font-size:30px;line-height:1}
-  .seqbadge.retention .pill{background:#fdf4e6;color:#a5641a;border-color:var(--gold)}
-  .typed{text-align:center;font-size:22px;font-weight:800;letter-spacing:6px;color:var(--ink);min-height:32px;margin-bottom:6px}
-
-  .readout{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;justify-content:center}
-  .stat{flex:0 0 auto;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 18px;text-align:center}
-  .stat .v{font-size:24px;font-weight:800;color:var(--accent-dark);line-height:1}
-  .stat .l{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-top:6px}
-
-  .hint{font-size:13.5px;color:var(--muted);margin-top:12px;text-align:center}
-  .bigcount{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
-
-  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
-  th,td{border:1px solid var(--line);padding:7px 10px;text-align:center}
-  thead th{background:var(--accent-soft);color:var(--accent-dark);font-weight:800;font-size:12.5px}
-  tbody th{background:#f6f9fa;text-align:left;font-weight:700}
-  .rowgroup{background:#eef4f5;font-weight:800;text-align:left;color:var(--accent-dark);font-size:12px;letter-spacing:.5px;text-transform:uppercase}
-
-  .cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
-  @media(max-width:600px){.cmp-grid{grid-template-columns:1fr}}
-  .cmp{border:1px solid var(--line);border-radius:10px;padding:16px;background:#fff}
-  .cmp.b{border-top:3px solid var(--blocked)} .cmp.r{border-top:3px solid var(--random)}
-  .cmp .h{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
-  .cmp .h b.b{color:var(--blocked)} .cmp .h b.r{color:var(--random)}
-  .cmp .pair{display:flex;justify-content:space-between;margin-top:8px;font-size:14px}
-  .cmp .pair .lab{color:var(--muted)} .cmp .pair .val{font-weight:800;color:var(--ink)}
-
-  .hidden{display:none}
+  .inner{max-width:860px;margin:auto;padding:28px 24px 40px}
+  .card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:30px 34px}
+  h1{font-size:1.9rem;line-height:1.2;font-weight:800;letter-spacing:-.3px;margin-bottom:12px;overflow-wrap:anywhere}
+  h2{font-size:1.3rem;line-height:1.3;font-weight:800;margin:26px 0 8px}
+  p{font-size:1.03rem;color:var(--text);margin-bottom:12px}
+  strong{color:var(--ink)}
+  ol.steps,ul.plain{margin:0 0 14px 1.4em;color:var(--text);font-size:1.03rem}
+  ol.steps li,ul.plain li{padding:4px 0 4px 3px}
+  .callout{border-left:4px solid var(--accent);background:var(--accent-soft);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0}
+  .callout h2{color:var(--accent-dark);font-size:1.08rem;line-height:1.35;margin:0 0 5px} .callout p{margin:0;color:#245a63;font-size:1rem} .callout p+p{margin-top:8px}
+  .callout.warn{border-left-color:var(--gold);background:#fdf9f1} .callout.warn h2{color:var(--gold-text)} .callout.warn p{color:#5a4a2e}
+  fieldset{border:1px solid var(--control-line);border-radius:var(--radius);padding:12px 16px 14px;margin:16px 0}
+  legend{font-weight:700;padding:0 6px;font-size:1.03rem}
+  .choice{display:flex;gap:10px;align-items:center;padding:7px 4px;font-size:1.03rem;color:var(--text);cursor:pointer;min-height:36px}
+  .choice input{width:20px;height:20px;accent-color:var(--accent-dark);flex:none}
+  .choice span{overflow-wrap:anywhere}
+  label.lab{display:block;font-weight:700;margin:12px 0 5px}
+  .field{width:100%;max-width:340px;font-family:inherit;font-size:1rem;padding:10px 12px;border:2px solid var(--control-line);border-radius:7px;color:var(--ink);background:#fff}
+  .btn{border:2px solid var(--accent-dark);background:var(--accent-dark);color:#fff;border-radius:7px;font-family:inherit;font-weight:700;font-size:1rem;padding:11px 22px;cursor:pointer}
+  .btn:hover{background:#0f4d57;border-color:#0f4d57}
+  .btn.ghost{background:#fff;color:var(--accent-dark)} .btn.ghost:hover{background:var(--accent-soft)}
+  .btn[aria-disabled="true"]{background:#dbe2e6;border-color:#dbe2e6;color:#45535f;cursor:not-allowed}
+  .btn-row{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 0}
+  .note{font-size:.95rem;color:var(--muted);margin:10px 0 0}
+  .error{color:#9c2f2b;font-weight:700}
+  .phases{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+  .phases li{border:1px solid var(--control-line);border-radius:20px;padding:4px 14px;font-size:.9rem;font-weight:600;color:var(--muted);background:#fff}
+  .phases li[aria-current]{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
+  .who{border-radius:var(--radius);padding:12px 18px;margin-bottom:16px;border:2px solid var(--accent-dark);background:var(--accent-soft)}
+  .who.random{border-style:dashed;border-color:var(--gold-text);background:#fdf9f1}
+  .who h1{font-size:1.35rem;margin:0} .who p{margin:2px 0 0;font-size:1rem}
+  .area{border:2px solid var(--control-line);border-radius:10px;background:#fff;padding:18px 14px 20px;text-align:center}
+  .area.on{border-color:var(--accent-dark);background:#fbfdfd}
+  .seqname{font-size:1.5rem;font-weight:800;color:var(--ink);margin:0}
+  .prompt{margin:2px 0 0;font-size:1.03rem}
+  .keys{display:flex;justify-content:center;gap:8px;margin:14px 0 6px}
+  .k{width:54px;min-height:78px;border:2px solid var(--control-line);border-radius:9px;background:#fff;font-weight:800;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+  .k b{font-size:1.6rem} .k i{font-style:normal;font-size:1rem;min-height:1.2em}
+  .k.next{border-width:5px;border-color:var(--accent-dark);background:var(--accent-soft)}
+  .k.ok{border-color:#1d7a4f;background:#eafaf1;color:#1d5b3e}
+  .k.no{border-color:#b9403c;border-style:dashed;background:#fdeeee;color:#8c3430}
+  .k.blank{background:#eef2f4}
+  .pad{display:flex;justify-content:center;gap:10px;margin:12px 0 0}
+  .pad button{width:64px;height:56px;border:2px solid var(--accent-dark);border-radius:9px;background:#fff;color:var(--accent-dark);font-family:inherit;font-size:1.3rem;font-weight:800;cursor:pointer;touch-action:manipulation}
+  .pad button:hover{background:var(--accent-soft)}
+  .status{min-height:3.4em;margin:14px 0 0;padding:10px 14px;border-radius:7px;border:1px solid var(--line);background:#fafbfc;font-size:1.03rem;color:var(--text)}
+  #go{margin-top:10px}
+  .clock{font-size:2.6rem;font-weight:800;color:var(--accent-dark);font-variant-numeric:tabular-nums;margin:6px 0}
+  details{border:1px solid var(--control-line);border-radius:var(--radius);margin:18px 0;background:#fff}
+  summary{cursor:pointer;padding:12px 16px;font-weight:700;color:var(--accent-dark);border-radius:var(--radius)}
+  summary:hover{background:var(--accent-soft)}
+  details>div{padding:2px 16px 16px}
+  table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:1rem}
+  caption{text-align:left;font-weight:700;padding:0 0 8px;color:var(--ink)}
+  th,td{border:1px solid #cdd6dc;padding:9px 11px;text-align:left;color:var(--text);overflow-wrap:break-word}
+  th span{overflow-wrap:anywhere}
+  thead th{background:var(--accent-dark);color:#fff;hyphens:auto} tbody th{background:var(--accent-soft);color:var(--ink)}
+  figure{border:1px solid var(--line);border-radius:10px;background:#fafbfc;padding:14px;margin:14px 0}
+  figure svg{display:block;width:100%;max-width:560px;height:auto;margin:auto}
+  figcaption{font-size:.95rem;color:var(--muted);margin-top:8px}
+  @media(max-width:640px){.card{padding:22px 16px}.inner{padding:16px 10px 28px}h1{font-size:1.5rem}.who h1{font-size:1.2rem}th,td{padding:7px 6px;font-size:.92rem}.topbar{padding:12px 14px}.area{padding:14px 6px 16px}}
+  @media(max-width:420px){.keys{gap:4px}.k{width:38px;min-height:70px}.k b{font-size:1.3rem}.pad{gap:6px}.pad button{width:54px}th,td{padding:6px 4px;font-size:.875rem}figure{padding:8px}}
+  @media(max-height:480px){.topbar{position:relative}html{scroll-padding:12px 0}}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<div class="topbar">
-  <span class="crumb">HLSC 4025 &nbsp;·&nbsp; Lab 4 &nbsp;·&nbsp; <b>Blocked vs. Random Practice</b></span>
-  <div class="progress-track"><div class="progress-fill" id="prog"></div></div>
-</div>
+<header class="topbar"><p class="crumb">HLSC 4025 &rsaquo; Module 4 &rsaquo; <b>Practice Schedule Task: Mix It Up</b></p></header>
+<main class="inner">
 
-<div class="inner">
-
-  <!-- ============ INTRO / SETUP ============ -->
-  <section id="scr-intro">
-    <div class="eyebrow">Data Collection App</div>
-    <h1>Blocked vs. Random Practice</h1>
-    <p>This task compares two ways of scheduling practice. Two people each learn the <strong>same three 6-key sequences</strong> — but one practices them <strong>blocked</strong> (one sequence at a time) and the other <strong>random</strong> (the three sequences interleaved). After a short delay, both take a retention test, and you compare how well each remembered the sequences.</p>
-
-    <div class="callout">
-      <span class="clabel">Your goal</span>
-      <p>Learn the three sequences <strong>by heart</strong>. During practice the sequence is shown, but in the <strong>retention test at the end it will be hidden</strong> and you’ll type each one <strong>from memory</strong>. On every trial, aim to <strong>get the sequence right first, then produce it as fast as you can</strong> — a fast time only counts when the keys are correct. Practice as if you’re trying to memorize them; that’s what’s being measured.</p>
-    </div>
-
-    <div class="callout why">
-      <span class="clabel">You need a second person</span>
-      <p>This lab requires <strong>two participants</strong> — you and a friend. One of you does the blocked schedule, the other does random. You can both use this same device (the app hands off between you), or your friend can open the app on their own device and you enter their numbers into the lab document. Plan for about <strong>15 minutes each</strong>.</p>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">Set up the two participants</h3>
-      <div class="field">
-        <label for="p1name">Participant 1 — a name or initials</label>
-        <input id="p1name" type="text" placeholder="e.g. NK" maxlength="24" autocomplete="off">
-      </div>
-      <div class="field">
-        <label for="p2name">Participant 2 — a name or initials</label>
-        <input id="p2name" type="text" placeholder="e.g. friend’s initials" maxlength="24" autocomplete="off">
-      </div>
-      <p style="font-size:13.5px;margin-bottom:6px"><strong>Assign each person a schedule.</strong> Tap to set who does blocked and who does random — one of each.</p>
-      <div class="assign-row" id="assign-row">
-        <div class="assign-card" id="assign-p1"><div class="who" id="who1">Participant 1</div><div class="cond" id="cond1">tap to assign</div></div>
-        <div class="assign-card" id="assign-p2"><div class="who" id="who2">Participant 2</div><div class="cond" id="cond2">tap to assign</div></div>
-      </div>
-      <p class="hint" id="assign-hint" style="text-align:left"></p>
-    </div>
-
-    <button class="btn" id="begin" disabled>Start with Participant 1 &rarr;</button>
+  <!-- ============ START ============ -->
+  <section class="card" id="scr-start">
+    <h1 tabindex="-1">Practice schedule task: Mix it up</h1>
+    <p>In this task, two people learn the same three key sequences on two different practice schedules. On the <strong>blocked schedule</strong>, a person finishes all of the practice for one sequence before going on to the next one. On the <strong>random schedule</strong>, the three sequences are mixed in an order that the person can&rsquo;t predict. At the end, you will compare who did better during practice and who remembered more.</p>
+    <h2>What will each person do?</h2>
+    <ul class="plain">
+      <li><strong>Warm-up:</strong> 3 tries</li>
+      <li><strong>Practice:</strong> 24 tries on the blocked or random schedule</li>
+      <li><strong>Break:</strong> 2 minutes</li>
+      <li><strong>Memory test:</strong> 6 tries with the keys hidden (this is the retention test)</li>
+    </ul>
+    <p>Each turn takes about 8 to 10 minutes. Both people have to use the same device, because the results appear only after both turns are finished.</p>
+    <div class="callout"><h2>What is your goal?</h2><p>Learn the three sequences by heart. On each try, get the keys right first, and then go as fast as you can.</p></div>
+    <form id="setup" novalidate>
+      <h2>Who is taking part?</h2>
+      <p>Use initials or made-up names. If you are taking both turns yourself, enter your initials in both boxes.</p>
+      <label class="lab" for="n1">Name or initials of person 1 (goes first)</label>
+      <input class="field" id="n1" type="text" maxlength="20" autocomplete="off" aria-describedby="setup-err">
+      <label class="lab" for="n2">Name or initials of person 2 (goes second)</label>
+      <input class="field" id="n2" type="text" maxlength="20" autocomplete="off" aria-describedby="setup-err">
+      <fieldset id="fs-cond"><legend>Who will use the blocked schedule?</legend>
+        <p class="note" style="margin:0 0 4px">The other person will use the random schedule.</p>
+        <label class="choice"><input type="radio" name="blocked" value="0"> <span id="c1">Person 1</span></label>
+        <label class="choice"><input type="radio" name="blocked" value="1"> <span id="c2">Person 2</span></label>
+      </fieldset>
+      <p class="error" id="setup-err" role="alert"></p>
+      <div class="btn-row"><button class="btn" type="submit">Go to the first turn</button></div>
+    </form>
   </section>
 
-  <!-- ============ PARTICIPANT INTRO (between participants) ============ -->
-  <section id="scr-handoff" class="hidden">
-    <div class="eyebrow" id="handoff-eyebrow">Participant</div>
-    <h2 id="handoff-title">—</h2>
-    <p id="handoff-body">—</p>
-    <div class="callout"><span class="clabel">How a trial works</span>
-      <p>A sequence of keys appears. Study it <strong>with your eyes only — don’t press the keys while studying</strong>. When ready, press <strong>Spacebar</strong> and reproduce it <strong>from memory — get it right first, then as fast as you can</strong> — using the <strong>D, F, J, and K</strong> keys. The app times you from your first keypress to your last and notes any wrong keys. <strong>Try to memorize the sequences as you go</strong> — at the end you’ll be tested on them with the keys hidden. On a phone or tablet, on-screen keys appear.</p>
-    </div>
-    <button class="btn" id="handoff-go">Begin &rarr;</button>
+  <!-- ============ BEFORE EACH TURN ============ -->
+  <section class="card" id="scr-turn" hidden>
+    <h1 tabindex="-1" id="turn-h"></h1>
+    <p id="turn-p"></p>
+    <h2>How does each try work?</h2>
+    <ol class="steps">
+      <li>Look at the letter of the sequence (A, B, or C) and its six keys. Study them with your eyes only, and don&rsquo;t press the keys yet.</li>
+      <li>When you are ready, press the space bar, or select Start this try.</li>
+      <li>Type the sequence with the <strong>D, F, J, and K</strong> keys, or select the keys on the screen. Use the same method for every try.</li>
+    </ol>
+    <p>The clock starts with your first key and stops with your sixth key. If you press a wrong key, keep going. There is no time limit for studying a sequence.</p>
+    <p>On the memory test, you will see only the letter of the sequence, so try to remember which keys go with each letter.</p>
+    <div class="btn-row"><button class="btn" id="turn-go" type="button">Start the warm-up</button></div>
   </section>
 
   <!-- ============ TASK ============ -->
-  <section id="scr-task" class="hidden">
-    <div class="hand-banner" id="task-banner">
-      <div>
-        <div class="who" id="tb-who">—</div>
-        <div class="big" id="tb-cond">—</div>
-      </div>
-      <div class="phase" id="tb-phase">—</div>
+  <section class="card" id="scr-task" tabindex="-1" hidden>
+    <ol class="phases" id="phases" aria-label="Parts of this turn"></ol>
+    <div class="who" id="who"><h1 tabindex="-1" id="who-h"></h1><p id="who-p"></p></div>
+    <div class="area" id="area" role="application" aria-label="Typing area" aria-describedby="seq-sr">
+      <p class="seqname" id="seqname"></p>
+      <p class="prompt" id="prompt"></p>
+      <div class="keys" id="keys" aria-hidden="true"></div>
+      <p class="sr-only" id="seq-sr"></p>
+      <button class="btn" id="go" type="button" aria-describedby="last seq-sr">Start this try</button>
+      <div class="pad" id="pad" role="group" aria-label="Keys on the screen" hidden></div>
     </div>
-
-    <div class="card">
-      <div class="seqbadge" id="seqbadge"><div class="pill"><span class="lbl">Sequence</span><span class="id" id="seqbadge-id">A</span></div></div>
-      <div class="prompt" id="prompt">Study the sequence</div>
-      <div class="seqdisplay" id="seqdisplay"></div>
-      <div class="typed" id="typed"></div>
-      <div style="text-align:center">
-        <button class="btn" id="start-trial">To start typing, press spacebar</button>
-      </div>
-      <div class="readout hidden" id="readout">
-        <div class="stat"><div class="v" id="live-time">0.0s</div><div class="l">Time</div></div>
-        <div class="stat"><div class="v" id="live-err">0</div><div class="l">Errors</div></div>
-      </div>
-      <p class="hint" id="task-hint">When you’re ready, press <strong>Start typing</strong> — the sequence stays visible on baseline and practice, and is hidden on the retention test.</p>
-      <div class="bigcount" id="bigcount"></div>
-    </div>
-
-    <!-- on-screen keys for touch devices -->
-    <div class="seqdisplay" id="touchkeys" style="margin-top:0"></div>
+    <p class="status" id="last"></p>
+    <p class="sr-only" role="status" id="say"></p>
   </section>
 
-  <!-- ============ DELAY ============ -->
-  <section id="scr-delay" class="hidden">
-    <div class="eyebrow">Short delay</div>
-    <h2 id="delay-title">Take a short break before the retention test</h2>
-    <p id="delay-body">The retention test needs to come after a brief rest, so it measures what was <em>learned</em> rather than momentary performance. The button unlocks after the timer.</p>
-    <div class="card" style="text-align:center">
-      <div style="font-size:44px;font-weight:800;color:var(--accent-dark)" id="delay-clock">2:00</div>
-      <p class="hint">Stay on this page. Don’t practice the sequences during the break.</p>
-    </div>
-    <button class="btn" id="delay-go" disabled>Start the retention test &rarr;</button>
+  <!-- ============ BREAK ============ -->
+  <section class="card" id="scr-break" hidden>
+    <h1 tabindex="-1" id="break-h">Take a 2-minute break</h1>
+    <p>The memory test comes after a short break, so that it shows what you learned and not only how well you were doing at the end of practice. Stay on this page, and don&rsquo;t practice the sequences during the break.</p>
+    <p class="clock" id="clock" aria-hidden="true">2:00</p>
+    <p id="break-say" role="status"></p>
+    <p>You can start the memory test at any time after the break ends.</p>
+    <div class="btn-row"><button class="btn" id="break-go" type="button" aria-disabled="true">Start the memory test</button></div>
   </section>
 
   <!-- ============ RESULTS ============ -->
-  <section id="scr-results" class="hidden">
-    <div class="eyebrow">Your Data</div>
-    <h2>Results — copy these into your lab document</h2>
-    <p>Both participants are done. The comparison you came for is at the top; the full trial tables are below. Transcribe the summary values and the retention table into the Data section of the lab document.</p>
-
-    <div class="cmp-grid">
-      <div class="cmp b">
-        <div class="h" id="cmp-b-head">Blocked — <b class="b">name</b></div>
-        <div class="pair"><span class="lab">Acquisition mean time</span><span class="val" id="cb-acq">–</span></div>
-        <div class="pair"><span class="lab">Retention mean time</span><span class="val" id="cb-ret">–</span></div>
-        <div class="pair"><span class="lab">Retention errors (mean)</span><span class="val" id="cb-err">–</span></div>
-        <div class="pair"><span class="lab">Retention adjusted time</span><span class="val" id="cb-adj">–</span></div>
-      </div>
-      <div class="cmp r">
-        <div class="h" id="cmp-r-head">Random — <b class="r">name</b></div>
-        <div class="pair"><span class="lab">Acquisition mean time</span><span class="val" id="cr-acq">–</span></div>
-        <div class="pair"><span class="lab">Retention mean time</span><span class="val" id="cr-ret">–</span></div>
-        <div class="pair"><span class="lab">Retention errors (mean)</span><span class="val" id="cr-err">–</span></div>
-        <div class="pair"><span class="lab">Retention adjusted time</span><span class="val" id="cr-adj">–</span></div>
-      </div>
-    </div>
-
-    <div class="callout why">
-      <span class="clabel">What to look for</span>
-      <p id="results-read">—</p>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">The comparison at a glance</h3>
-      <p style="font-size:13.5px">Mean sequence time in each phase. Lower is faster. Watch how the two schedules trade places between practice and retention.</p>
-      <div id="chart-wrap"></div>
-      <div id="chart-legend" style="display:flex;gap:18px;justify-content:center;margin-top:10px;font-size:12.5px;font-weight:700"></div>
-    </div>
-
-    <div class="callout why">
-      <span class="clabel">What a typical study of this kind shows</span>
-      <p>In the classic contextual-interference finding, the <strong>blocked</strong> schedule produces <strong>faster, smoother performance during practice</strong> — it looks like the better way to learn. But on a <strong>delayed retention test the pattern reverses</strong>: the <strong>random</strong> schedule usually wins, because interleaving forces you to reconstruct each sequence from memory on every trial, which builds a more durable, more flexible representation. So the schedule that felt harder during practice is the one that produced better learning. If your two bars show blocked lower on the left (practice) but random lower on the right (retention), you’ve reproduced the effect. With only one person per schedule it may not come out cleanly — that’s expected, and it’s a point your lab document asks you to think through.</p>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">Retention test — every trial</h3>
-      <table id="ret-table"><thead><tr><th>Participant</th><th>Schedule</th><th>Sequence</th><th>Trial</th><th>Time (s)</th><th>Errors</th><th>Adjusted (s)</th></tr></thead><tbody id="ret-body"></tbody></table>
-      <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Adjusted time = completion time + 1.0 s per error. It combines speed and accuracy into one number (lower is better) while keeping the raw time and errors visible.</p>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">Acquisition summary — mean time per block of practice</h3>
-      <p style="font-size:13.5px">This shows how each participant improved <em>during</em> practice. Watch whether the blocked participant looked better here than at retention.</p>
-      <table id="acq-table"><thead><tr><th>Participant</th><th>Schedule</th><th>Practice third</th><th>Mean time (s)</th><th>Mean errors</th></tr></thead><tbody id="acq-body"></tbody></table>
-    </div>
-
-    <div class="btn-row"><button class="btn ghost" id="restart">Start over</button></div>
+  <section class="card" id="scr-results" hidden>
+    <h1 tabindex="-1">Your results</h1>
+    <p>Take a screenshot of this page for your submission before you close or refresh it, because the app does not save your data. You can also copy your four times as text.</p>
+    <div class="callout warn" id="res-preview" hidden><h2>Preview</h2><p>The 2-minute break was skipped, so these results do not count for the assignment.</p></div>
+    <div id="res-main"></div>
+    <p>A <strong>lower time is better</strong>. The adjusted time adds 1 second for each wrong key, so it includes both speed and accuracy.</p>
+    <div class="btn-row"><button class="btn" id="res-copy" type="button">Copy my four times</button></div>
+    <p class="note" role="status" id="res-status"></p>
+    <figure><div id="chart"></div><figcaption id="chart-cap"></figcaption></figure>
+    <div class="callout"><h2>What should you look for?</h2><p>Which schedule had the lower time during practice? Which one had the lower adjusted time on the memory test? Compare your answers with the contextual interference effect from Lesson 2.</p><p>With only one person on each schedule, your results may not match what larger studies found. Report what happened.</p></div>
+    <details><summary>Show every try on the memory test</summary><div id="res-test"></div></details>
+    <details><summary>Show how practice changed over time</summary><div><p>Practice is divided into three parts with 8 tries in each. On the blocked schedule, each part is a different sequence.</p><div id="res-prac"></div></div></details>
+    <div class="btn-row"><button class="btn ghost" id="again" type="button">Erase these results and start over</button></div>
+    <p class="note" role="status" id="again-st"></p>
   </section>
-</div>
 
+</main>
 <script>
-/* ---------------- config ---------------- */
-const SEQS = { A:['F','D','K','J','F','K'], B:['K','F','J','D','K','D'], C:['D','J','F','K','J','F'] };
-const SEQ_IDS = ['A','B','C'];
-const KEYS = ['D','F','J','K'];
-const TRIALS_PER_SEQ = 12;        // acquisition
-const BASELINE_PER_SEQ = 1;
-const RETENTION_PER_SEQ = 2;
-const DELAY_SECONDS = 120;
-const ERROR_PENALTY = 1.0;   // seconds added per wrong key, for the adjusted-time composite
-function adjTime(r){ return r.time + r.errors*ERROR_PENALTY; }  // adjusted time for one trial
+(function(){
+  "use strict";
+  var SEQS={A:["F","D","K","J","F","K"],B:["K","F","J","D","K","D"],C:["D","J","F","K","J","F"]};
+  var IDS=["A","B","C"], KEYS=["D","F","J","K"];
+  var WARMUP_EACH=1, PRACTICE_EACH=8, TEST_EACH=2, BREAK_SECONDS=120, PENALTY=1;
+  var PREVIEW=location.hash.toLowerCase()==="#preview";
+  var $=function(id){return document.getElementById(id);};
+  var PHASES=[["warmup","Warm-up"],["practice","Practice"],["break","Break"],["test","Memory test"]];
 
-/* ---------------- state ---------------- */
-let P = [ {name:'', cond:null}, {name:'', cond:null} ];  // participants
-let curP = 0;                 // which participant (0/1)
-let queue = [];               // ordered list of trials for current participant/phase
-let qi = 0;                   // index into queue
-let phase = 'baseline';
-let records = [];             // {p, name, cond, phase, seq, trial, time, errors}
-let acqCounter = {};          // per-seq trial counter during acquisition
+  /* ---------- what the app remembers while the page is open ---------- */
+  var P=[], turn=0, phase="", queue=[], qi=0, rec=[], skipped=false;
+  var state="idle", typed=[], target=[], t0=0, wrong=0;   // state: study, typing, or idle
 
-/* trial runtime */
-let awaiting=false, typed=[], target=[], tStart=0, errCount=0, masked=false, tPos=0;
-
-const $=id=>document.getElementById(id);
-
-/* ---------------- setup screen ---------------- */
-function refreshAssign(){
-  $('who1').textContent = P[0].name || 'Participant 1';
-  $('who2').textContent = P[1].name || 'Participant 2';
-  const label = c => c==='blocked'?'BLOCKED':c==='random'?'RANDOM':'tap to assign';
-  $('cond1').textContent = label(P[0].cond);
-  $('cond2').textContent = label(P[1].cond);
-  $('cond1').className = 'cond '+(P[0].cond==='blocked'?'b':P[0].cond==='random'?'r':'');
-  $('cond2').className = 'cond '+(P[1].cond==='blocked'?'b':P[1].cond==='random'?'r':'');
-  $('assign-p1').className = 'assign-card '+(P[0].cond?('sel-'+P[0].cond):'');
-  $('assign-p2').className = 'assign-card '+(P[1].cond?('sel-'+P[1].cond):'');
-  const ready = P[0].name && P[1].name && P[0].cond && P[1].cond && P[0].cond!==P[1].cond;
-  $('begin').disabled = !ready;
-  $('begin').textContent = ready ? `Start with ${P[0].name} (${P[0].cond}) →` : 'Start with Participant 1 →';
-}
-$('p1name').oninput = e=>{ P[0].name=e.target.value.trim(); refreshAssign(); };
-$('p2name').oninput = e=>{ P[1].name=e.target.value.trim(); refreshAssign(); };
-// clicking a participant card cycles their condition and forces the other to the opposite
-function assignClick(i){
-  const other=1-i;
-  P[i].cond = P[i].cond==='blocked' ? 'random' : 'blocked';
-  P[other].cond = P[i].cond==='blocked' ? 'random' : 'blocked';
-  refreshAssign();
-}
-$('assign-p1').onclick=()=>assignClick(0);
-$('assign-p2').onclick=()=>assignClick(1);
-
-$('begin').onclick=()=>{ curP=0; startParticipant(); };
-$('restart').onclick=()=>location.reload();
-
-/* ---------------- participant flow ---------------- */
-function startParticipant(){
-  phase='baseline';
-  $('scr-intro').classList.add('hidden');
-  $('scr-results').classList.add('hidden');
-  $('scr-task').classList.add('hidden');
-  $('scr-delay').classList.add('hidden');
-  const p=P[curP];
-  $('handoff-eyebrow').textContent = `Participant ${curP+1} of 2`;
-  $('handoff-title').textContent = `${p.name} — ${p.cond} practice`;
-  $('handoff-body').innerHTML = curP===0
-    ? `You’re first, <strong>${p.name}</strong>. You’ll do a few baseline attempts, then <strong>${p.cond}</strong> practice, then a short break and a retention test.`
-    : `Hand the device to <strong>${p.name}</strong> (or have them open the app on their own device). ${p.name} does the <strong>${p.cond}</strong> schedule — the same three sequences, scheduled differently.`;
-  $('scr-handoff').classList.remove('hidden');
-}
-$('handoff-go').onclick=()=>{ $('scr-handoff').classList.add('hidden'); beginBaseline(); };
-
-/* ----- build trial queues ----- */
-function beginBaseline(){
-  phase='baseline';
-  queue=[];
-  // one attempt at each sequence, in fixed order A,B,C
-  SEQ_IDS.forEach(s=>{ for(let k=0;k<BASELINE_PER_SEQ;k++) queue.push({seq:s}); });
-  qi=0; startTaskScreen(); loadTrial();
-}
-function beginAcquisition(){
-  phase='acquisition';
-  acqCounter={A:0,B:0,C:0};
-  queue=[];
-  const p=P[curP];
-  if(p.cond==='blocked'){
-    // A x12, B x12, C x12
-    SEQ_IDS.forEach(s=>{ for(let k=0;k<TRIALS_PER_SEQ;k++) queue.push({seq:s}); });
-  } else {
-    // random: 12 of each, shuffled, no more than 2 in a row of the same
-    let pool=[]; SEQ_IDS.forEach(s=>{ for(let k=0;k<TRIALS_PER_SEQ;k++) pool.push(s); });
-    pool = shuffleNoTriples(pool);
-    queue = pool.map(s=>({seq:s}));
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function show(id){
+    ["scr-start","scr-turn","scr-task","scr-break","scr-results"].forEach(function(s){ $(s).hidden=s!==id; });
+    window.scrollTo(0,0);
   }
-  qi=0; loadTrial();
-}
-function beginRetention(){
-  phase='retention';
-  queue=[];
-  // each sequence tested RETENTION_PER_SEQ times; order interleaved for everyone (fair test)
-  let pool=[]; SEQ_IDS.forEach(s=>{ for(let k=0;k<RETENTION_PER_SEQ;k++) pool.push(s); });
-  pool = shuffleNoTriples(pool);
-  queue = pool.map(s=>({seq:s}));
-  qi=0; startTaskScreen(); loadTrial();
-}
-function shuffleNoTriples(arr){
-  for(let attempt=0;attempt<200;attempt++){
-    const a=arr.slice();
-    for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
-    let ok=true;
-    for(let i=2;i<a.length;i++){ if(a[i]===a[i-1] && a[i]===a[i-2]){ ok=false; break; } }
-    if(ok) return a;
-  }
-  return arr;
-}
+  function focusOn(el){ el.focus({preventScroll:true}); }
+  function label(p){ return phase==="warmup"?"Warm-up":phase==="practice"?"Practice":"Memory test"; }
 
-/* ---------------- task screen ---------------- */
-function startTaskScreen(){
-  $('scr-task').classList.remove('hidden');
-  const p=P[curP];
-  $('task-banner').className = 'hand-banner '+p.cond;
-  $('tb-who').textContent = `${p.name} · Participant ${curP+1}`;
-  $('tb-cond').textContent = p.cond==='blocked' ? 'Blocked practice' : 'Random practice';
-  buildTouchKeys();
-}
-function buildTouchKeys(){
-  const wrap=$('touchkeys'); wrap.innerHTML='';
-  KEYS.forEach(k=>{
-    const el=document.createElement('div'); el.className='key'; el.textContent=k;
-    el.style.cursor='pointer'; el.dataset.key=k;
-    el.onclick=()=>{
-      if(!awaiting && !$('start-trial').classList.contains('hidden')){
-        $('task-hint').innerHTML = '<span style="color:var(--red);font-weight:700">Study with your eyes only</span> — don’t tap keys until you start the trial. Press <strong>Spacebar</strong> or the button when you’re ready.';
-        return;
-      }
-      handleKey(k);
-    };
-    wrap.appendChild(el);
+  /* ---------- start ---------- */
+  function names(){ $("c1").textContent=$("n1").value.trim()||"Person 1"; $("c2").textContent=$("n2").value.trim()||"Person 2";
+    if($("c1").textContent===$("c2").textContent){ $("c1").textContent+=" (first turn)"; $("c2").textContent+=" (second turn)"; } }
+  $("n1").addEventListener("input",names); $("n2").addEventListener("input",names);
+  $("setup").addEventListener("submit",function(e){
+    e.preventDefault(); $("setup-err").textContent="";
+    var a=$("n1").value.trim(), b=$("n2").value.trim(), c=document.querySelector("input[name=blocked]:checked");
+    [["n1",a],["n2",b]].forEach(function(x){ if(x[1]) $(x[0]).removeAttribute("aria-invalid"); else $(x[0]).setAttribute("aria-invalid","true"); });
+    if(!a||!b){ $("setup-err").textContent="Enter a name or initials for "+(!a&&!b?"both people.":!a?"person 1.":"person 2."); $(!a?"n1":"n2").focus(); return; }
+    if(!c){ $("setup-err").textContent="Choose who will use the blocked schedule."; $("fs-cond").querySelector("input").focus(); return; }
+    P=[{name:a,cond:c.value==="0"?"blocked":"random"},{name:b,cond:c.value==="1"?"blocked":"random"}];
+    turn=0; rec=[]; startTurn();
   });
-}
 
-function phaseLabel(){
-  if(phase==='baseline') return 'Baseline';
-  if(phase==='acquisition') return 'Practice';
-  return 'Retention test';
-}
-
-function loadTrial(){
-  const cur=queue[qi];
-  target = SEQS[cur.seq].slice();
-  masked = (phase==='retention');   // hide the sequence on retention
-  typed=[]; errCount=0; tPos=0; awaiting=false;
-  $('tb-phase').textContent = `${phaseLabel()} · ${qi+1} of ${queue.length}`;
-  $('typed').textContent='';
-  $('readout').classList.add('hidden');
-  $('live-time').textContent='0.0s'; $('live-err').textContent='0';
-  $('start-trial').classList.remove('hidden');
-  $('start-trial').disabled=false;
-  renderSeq('idle');
-  // prominent sequence-identity badge
-  $('seqbadge-id').textContent = cur.seq;
-  $('seqbadge').className = 'seqbadge' + (phase==='retention' ? ' retention' : '');
-  if(phase==='retention'){
-    $('prompt').innerHTML = `Type this sequence <strong>from memory</strong>`;
-    $('task-hint').innerHTML = 'The keys are hidden. Recall <strong>sequence ' + cur.seq + '</strong>, press <strong>Spacebar</strong>, and enter it from memory.';
-  }else{
-    $('prompt').innerHTML = `Study the keys`;
-    $('task-hint').innerHTML = 'Study the keys with your eyes (mentally rehearse if you like, but <strong>don’t press any keys yet</strong>), then press <strong>Spacebar</strong> and reproduce them — <strong>correct first, then fast</strong>.';
+  /* ---------- before each turn ---------- */
+  function startTurn(){
+    var p=P[turn], n=PRACTICE_EACH;
+    $("turn-h").textContent=p.name+": "+p.cond+" schedule";
+    $("turn-p").innerHTML=(turn===0?"This is the first of two turns. ":"This is the second turn. Hand the device to <strong>"+esc(p.name)+"</strong>. ")+
+      (p.cond==="blocked"?"After the warm-up, you will practice one sequence "+n+" times in a row before you go on to the next sequence."
+                         :"After the warm-up, you will practice the three sequences in a mixed order, with "+n+" tries for each one.");
+    show("scr-turn"); focusOn($("turn-h"));
   }
-  updateProgress();
-}
+  $("turn-go").onclick=function(){ startPhase("warmup"); };
 
-function renderSeq(mode){
-  const wrap=$('seqdisplay'); wrap.innerHTML='';
-  target.forEach((k,i)=>{
-    const el=document.createElement('div'); el.className='key';
-    if(masked && mode!=='reveal'){ el.classList.add('masked'); el.textContent=k; }
-    else el.textContent=k;
-    if(mode==='typing'){
-      if(i<typed.length){ el.classList.add(typed[i]===target[i]?'hit':'miss'); if(masked) el.textContent=typed[i]; el.classList.remove('masked'); }
-      else if(i===tPos && !masked){ el.classList.add('next'); }
-      else if(masked){ el.classList.add('masked'); }
-    } else if(mode==='target'){ el.classList.add('target'); }
-    wrap.appendChild(el);
-  });
-}
-
-function beginTyping(){
-  if(awaiting) return;                       // already typing
-  if($('start-trial').classList.contains('hidden')) return; // not armed
-  awaiting=true; typed=[]; errCount=0; tPos=0; tStart=0;
-  $('start-trial').classList.add('hidden');
-  $('readout').classList.remove('hidden');
-  $('prompt').innerHTML = masked ? 'Type it from memory' : 'Type the sequence';
-  $('task-hint').innerHTML = 'Press <strong>D F J K</strong> to enter the sequence.';
-  renderSeq('typing');
-}
-$('start-trial').onclick=beginTyping;
-
-function handleKey(k){
-  if(!awaiting) return;
-  k=k.toUpperCase();
-  if(!KEYS.includes(k)) return;
-  if(typed.length===0){ tStart=performance.now(); }  // clock starts on first keypress
-  typed.push(k);
-  if(k!==target[typed.length-1]) errCount++;
-  tPos=typed.length;
-  $('typed').textContent = typed.join(' ');
-  $('live-err').textContent=errCount;
-  $('live-time').textContent=((performance.now()-tStart)/1000).toFixed(1)+'s';
-  renderSeq('typing');
-  if(typed.length>=target.length){ finishTrial(); }
-}
-document.addEventListener('keydown',e=>{
-  // spacebar starts an armed trial (so the hand can stay on the keyboard)
-  if(e.code==='Space' && !awaiting && !$('start-trial').classList.contains('hidden')
-     && !$('scr-task').classList.contains('hidden')){
-    e.preventDefault(); beginTyping(); return;
-  }
-  const k=e.key.toUpperCase();
-  // soft warning: task key pressed during the STUDY phase (armed, not yet typing)
-  if(!awaiting && KEYS.includes(k) && !$('start-trial').classList.contains('hidden')
-     && !$('scr-task').classList.contains('hidden')){
-    e.preventDefault();
-    $('task-hint').innerHTML = '<span style="color:var(--red);font-weight:700">Study with your eyes only</span> — don’t press keys until you start the trial. Press <strong>Spacebar</strong> when you’re ready.';
-    return;
-  }
-  if(awaiting && KEYS.includes(k)){ e.preventDefault(); handleKey(k); }
-});
-
-function finishTrial(){
-  awaiting=false;
-  const time=(performance.now()-tStart)/1000;
-  const cur=queue[qi];
-  const p=P[curP];
-  let trialNum;
-  if(phase==='acquisition'){ acqCounter[cur.seq]++; trialNum=acqCounter[cur.seq]; }
-  else trialNum=qi+1;
-  records.push({p:curP, name:p.name, cond:p.cond, phase, seq:cur.seq, trial:trialNum,
-                time:+time.toFixed(2), errors:errCount});
-  $('live-time').textContent=time.toFixed(1)+'s';
-  masked=false; renderSeq('typing');   // reveal what they typed vs target
-  const acc = errCount===0 ? 'clean' : errCount+' error'+(errCount>1?'s':'');
-  $('prompt').innerHTML = `Done — ${time.toFixed(1)}s, ${acc}`;
-  $('task-hint').innerHTML = '';
-  // advance
-  setTimeout(()=>{
-    qi++;
-    if(qi>=queue.length){ endPhase(); }
-    else loadTrial();
-  }, 650);
-}
-
-function endPhase(){
-  if(phase==='baseline'){ beginAcquisition(); return; }
-  if(phase==='acquisition'){ $('scr-task').classList.add('hidden'); startDelay(); return; }
-  if(phase==='retention'){
-    // participant done
-    if(curP===0){ curP=1; startParticipant(); }
-    else { showResults(); }
-  }
-}
-
-/* ---------------- delay ---------------- */
-let delayTimer=null;
-function startDelay(){
-  $('scr-delay').classList.remove('hidden');
-  let left=DELAY_SECONDS;
-  $('delay-go').disabled=true;
-  const p=P[curP];
-  $('delay-title').textContent = `${p.name}: take a short break before the retention test`;
-  const tick=()=>{
-    const m=Math.floor(left/60), s=left%60;
-    $('delay-clock').textContent = `${m}:${String(s).padStart(2,'0')}`;
-    if(left<=0){ clearInterval(delayTimer); $('delay-go').disabled=false; $('delay-clock').textContent='Ready'; }
-    left--;
-  };
-  tick(); delayTimer=setInterval(tick,1000);
-}
-$('delay-go').onclick=()=>{ $('scr-delay').classList.add('hidden'); beginRetention(); };
-
-/* ---------------- progress ---------------- */
-function updateProgress(){
-  // rough overall progress across both participants
-  const perP = 3 + TRIALS_PER_SEQ*3 + 6;  // baseline(3)+acq(36)+ret(6)
-  let done = curP*perP;
-  if(phase==='baseline') done += qi;
-  else if(phase==='acquisition') done += 3 + qi;
-  else if(phase==='retention') done += 3 + TRIALS_PER_SEQ*3 + qi;
-  $('prog').style.width = Math.min(100, done/(perP*2)*100)+'%';
-}
-
-/* ---------------- results ---------------- */
-function mean(a){return a.length? a.reduce((x,y)=>x+y,0)/a.length : null;}
-function f1(n){return n==null?'–':n.toFixed(1);}
-function f2(n){return n==null?'–':n.toFixed(2);}
-
-function byCond(cond){ return P[0].cond===cond?P[0]:P[1]; }
-function recs(cond,phase){ const nm=byCond(cond).name; return records.filter(r=>r.cond===cond&&r.phase===phase); }
-
-function renderChart({bAcq,rAcq,bRet,rRet,bName,rName}){
-  const wrap=$('chart-wrap');
-  const vals=[bAcq,rAcq,bRet,rRet].filter(v=>v!=null);
-  if(vals.length<4){ wrap.innerHTML='<p style="text-align:center;color:var(--muted);font-size:13px">Not enough data to chart.</p>'; return; }
-  const W=680,H=300, padL=54,padR=20,padT=20,padB=64;
-  const plotW=W-padL-padR, plotH=H-padT-padB;
-  const maxV=Math.max(bAcq,rAcq,bRet,rRet)*1.15;
-  const y=v=> padT+plotH-(v/maxV)*plotH;
-  const groups=[{label:'During practice',b:bAcq,r:rAcq},{label:'Retention test',b:bRet,r:rRet}];
-  const gW=plotW/2, barW=54, gap=18;
-  const BLU=getComputedStyle(document.documentElement).getPropertyValue('--blocked').trim()||'#1a7f8e';
-  const RND=getComputedStyle(document.documentElement).getPropertyValue('--random').trim()||'#b0552a';
-  let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" font-family="inherit">`;
-  // y axis + gridlines
-  for(let i=0;i<=4;i++){
-    const gv=maxV*i/4, gy=y(gv);
-    svg+=`<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="#e6eaee" stroke-width="1"/>`;
-    svg+=`<text x="${padL-8}" y="${gy+4}" text-anchor="end" font-size="11" fill="#7a8a99">${gv.toFixed(1)}</text>`;
-  }
-  svg+=`<text x="14" y="${padT+plotH/2}" transform="rotate(-90 14 ${padT+plotH/2})" text-anchor="middle" font-size="12" font-weight="700" fill="#5a6a75">Mean time (s)</text>`;
-  groups.forEach((g,gi)=>{
-    const cx=padL+gW*gi+gW/2;
-    const x1=cx-barW-gap/2, x2=cx+gap/2;
-    const draw=(x,v,color)=>{
-      const yy=y(v), hh=padT+plotH-yy;
-      svg+=`<rect x="${x}" y="${yy}" width="${barW}" height="${hh}" rx="4" fill="${color}"/>`;
-      svg+=`<text x="${x+barW/2}" y="${yy-6}" text-anchor="middle" font-size="12" font-weight="800" fill="#2c3e50">${v.toFixed(2)}</text>`;
-    };
-    draw(x1,g.b,BLU); draw(x2,g.r,RND);
-    svg+=`<text x="${cx}" y="${padT+plotH+22}" text-anchor="middle" font-size="13" font-weight="700" fill="#2c3e50">${g.label}</text>`;
-  });
-  // baseline axis
-  svg+=`<line x1="${padL}" y1="${padT+plotH}" x2="${W-padR}" y2="${padT+plotH}" stroke="#b9c6cd" stroke-width="1.5"/>`;
-  svg+=`</svg>`;
-  wrap.innerHTML=svg;
-  $('chart-legend').innerHTML =
-    `<span style="color:${BLU}">■ Blocked (${bName})</span><span style="color:${RND}">■ Random (${rName})</span>`;
-}
-
-function showResults(){
-  $('prog').style.width='100%';
-  $('scr-task').classList.add('hidden');
-  $('scr-results').classList.remove('hidden');
-
-  const bName=byCond('blocked').name, rName=byCond('random').name;
-  $('cmp-b-head').innerHTML = `Blocked — <b class="b">${bName}</b>`;
-  $('cmp-r-head').innerHTML = `Random — <b class="r">${rName}</b>`;
-
-  const bAcq=mean(recs('blocked','acquisition').map(r=>r.time));
-  const rAcq=mean(recs('random','acquisition').map(r=>r.time));
-  const bRet=mean(recs('blocked','retention').map(r=>r.time));
-  const rRet=mean(recs('random','retention').map(r=>r.time));
-  const bRetE=mean(recs('blocked','retention').map(r=>r.errors));
-  const rRetE=mean(recs('random','retention').map(r=>r.errors));
-  const bRetAdj=mean(recs('blocked','retention').map(adjTime));
-  const rRetAdj=mean(recs('random','retention').map(adjTime));
-
-  $('cb-acq').textContent=f2(bAcq)+' s'; $('cr-acq').textContent=f2(rAcq)+' s';
-  $('cb-ret').textContent=f2(bRet)+' s'; $('cr-ret').textContent=f2(rRet)+' s';
-  $('cb-err').textContent=f2(bRetE);     $('cr-err').textContent=f2(rRetE);
-  $('cb-adj').textContent=f2(bRetAdj)+' s'; $('cr-adj').textContent=f2(rRetAdj)+' s';
-
-  renderChart({bAcq,rAcq,bRet,rRet,bName,rName});
-
-  // interpretation line
-  let read='';
-  if(bAcq!=null&&rAcq!=null&&bRet!=null&&rRet!=null){
-    const blockedFasterAcq = bAcq < rAcq;
-    const randomFasterRet  = rRet < bRet;
-    if(blockedFasterAcq && randomFasterRet){
-      read = `Notice the reversal: <strong>${bName} (blocked)</strong> was faster during practice, but <strong>${rName} (random)</strong> was faster at retention — the classic contextual-interference pattern. Your Discussion questions ask you to interpret this.`;
-    } else if(randomFasterRet){
-      read = `<strong>${rName} (random)</strong> came out faster at retention. Whether the blocked participant led during practice is worth checking in the acquisition table below.`;
-    } else if(bRet!=null&&rRet!=null&&bRet<rRet){
-      read = `Here the <strong>blocked</strong> participant was faster at retention too. With one person per schedule, individual differences can outweigh the schedule effect — your Discussion asks you to reason about exactly this.`;
-    } else {
-      read = `Compare the two columns and the acquisition table below. Remember that with a single person per schedule, the result may not match the group findings from the literature — that limitation is itself a discussion point.`;
+  /* ---------- the order of the tries ---------- */
+  function repeat(n){ var a=[]; IDS.forEach(function(s){ for(var i=0;i<n;i++) a.push(s); }); return a; }
+  function mix(list){                       // random order with no more than two of the same in a row
+    for(var tryNo=0;tryNo<5000;tryNo++){
+      var a=list.slice(), ok=true, i, j, x;
+      for(i=a.length-1;i>0;i--){ j=Math.floor(Math.random()*(i+1)); x=a[i]; a[i]=a[j]; a[j]=x; }
+      for(i=2;i<a.length;i++) if(a[i]===a[i-1]&&a[i]===a[i-2]) ok=false;
+      if(ok) return a;
     }
+    return list;
   }
-  $('results-read').innerHTML=read;
+  function startPhase(ph){
+    phase=ph; qi=0;
+    queue=ph==="warmup"?repeat(WARMUP_EACH):ph==="test"?mix(repeat(TEST_EACH)):P[turn].cond==="blocked"?repeat(PRACTICE_EACH):mix(repeat(PRACTICE_EACH));
+    $("phases").innerHTML=PHASES.map(function(x){ return "<li"+(x[0]===ph?' aria-current="step"':"")+">"+x[1]+"</li>"; }).join("");
+    $("last").textContent=ph==="warmup"?"Your time and your wrong keys will appear here after each try."
+      :ph==="practice"?$("last").textContent+" The warm-up is finished, and practice starts now."
+      :"The keys are hidden now. Type each sequence from memory, and guess if you are not sure.";
+    show("scr-task"); study(ph!=="practice");
+  }
 
-  // retention table
-  const rb=$('ret-body'); rb.innerHTML='';
-  ['blocked','random'].forEach(cond=>{
-    const rows=records.filter(r=>r.cond===cond&&r.phase==='retention');
-    rows.forEach(r=>{
-      const tr=document.createElement('tr');
-      tr.innerHTML=`<td>${r.name}</td><td>${cond}</td><td>${r.seq}</td><td>${r.trial}</td><td>${r.time.toFixed(1)}</td><td>${r.errors}</td><td>${adjTime(r).toFixed(1)}</td>`;
-      rb.appendChild(tr);
-    });
+  /* ---------- one try ---------- */
+  function row(){
+    var hidden=phase==="test"&&state!=="done";
+    $("keys").innerHTML=target.map(function(k,i){
+      if(i<typed.length){ var ok=typed[i]===k; return '<span class="k '+(ok?"ok":"no")+'"><b>'+typed[i]+"</b><i>"+(ok?"\u2713":"\u2717")+"</i></span>"; }
+      var next=state==="typing"&&i===typed.length;
+      return '<span class="k'+(next?" next":"")+(hidden?" blank":"")+'"><b>'+(hidden?"":k)+"</b><i></i></span>";
+    }).join("");
+  }
+  function study(useHeading){
+    var id=queue[qi], p=P[turn];
+    state="study"; typed=[]; wrong=0; target=SEQS[id];
+    $("who").className="who "+p.cond;
+    $("who-h").textContent=p.name+": "+p.cond+" schedule";
+    $("who-p").textContent=label()+", try "+(qi+1)+" of "+queue.length;
+    $("seqname").textContent="Sequence "+id;
+    $("prompt").textContent=phase==="test"?"Remember the six keys for this letter.":"Study the keys with your eyes only.";
+    $("seq-sr").textContent=label()+", try "+(qi+1)+" of "+queue.length+". Sequence "+id+(phase==="test"?". The keys are hidden.":": "+target.join(", ")+".");
+    $("area").className="area"; $("pad").hidden=true; $("go").hidden=false; $("say").textContent=""; row();
+    focusOn(useHeading?$("who-h"):$("go"));
+  }
+  function begin(){
+    if(state!=="study") return;
+    state="typing"; $("area").className="area on"; $("area").tabIndex=0;
+    $("prompt").textContent=phase==="test"?"Type the sequence from memory.":"Type the sequence.";
+    $("go").hidden=true; $("pad").hidden=false; row(); focusOn($("area"));
+  }
+  $("go").onclick=begin;
+  function press(k){
+    if(state!=="typing") return;
+    if(!typed.length) t0=performance.now();
+    typed.push(k); if(k!==target[typed.length-1]) wrong++;
+    if(typed.length===target.length) finish(); else row();
+  }
+  function finish(){
+    var t=Math.round((performance.now()-t0)/10)/100, bad=[];
+    state="done"; row();
+    typed.forEach(function(k,i){ if(k!==target[i]) bad.push(i+1); });
+    rec.push({turn:turn,cond:P[turn].cond,phase:phase,seq:queue[qi],k:qi+1,t:t,e:wrong});
+    var m="Last try: "+t.toFixed(1)+" seconds, "+(bad.length===0?"with no wrong keys.":"with "+bad.length+" wrong "+(bad.length===1?"key (key ":"keys (keys ")+(bad.length>1?bad.slice(0,-1).join(", ")+" and "+bad[bad.length-1]:bad[0])+").");
+    $("last").textContent=m; $("prompt").textContent="Finished";
+    qi++; setTimeout(next,900);             // the result stays in the box under the keys
+  }
+  function next(){
+    $("area").removeAttribute("tabindex");
+    if(qi<queue.length) return study();
+    if(phase==="warmup") return startPhase("practice");
+    if(phase==="practice") return startBreak();
+    if(turn===0){ turn=1; return startTurn(); }
+    results();
+  }
+  KEYS.forEach(function(k){ var b=document.createElement("button"); b.type="button"; b.textContent=k; b.onclick=function(){ press(k); }; $("pad").appendChild(b); });
+  $("scr-task").addEventListener("keydown",function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
+    var k=e.key.length===1?e.key.toUpperCase():e.key;
+    if(k===" "&&state==="study"){ e.preventDefault(); begin(); return; }
+    if(k===" "&&!e.target.closest("button")) e.preventDefault();      // keeps the page from scrolling
+    if(KEYS.indexOf(k)<0) return;
+    e.preventDefault();
+    if(state==="typing") press(k);
+    else if(state==="study"){ $("prompt").textContent="Study with your eyes only. Press the space bar when you are ready to type."; $("say").textContent=$("prompt").textContent; }
   });
 
-  // acquisition summary: split each participant's 36 acq trials into thirds (early/mid/late)
-  const ab=$('acq-body'); ab.innerHTML='';
-  ['blocked','random'].forEach(cond=>{
-    const rows=records.filter(r=>r.cond===cond&&r.phase==='acquisition');
-    const nm=byCond(cond).name;
-    const thirds=[[0,12],[12,24],[24,36]]; const labels=['Early (1–12)','Middle (13–24)','Late (25–36)'];
-    thirds.forEach((rg,i)=>{
-      const slice=rows.slice(rg[0],rg[1]);
-      const mt=mean(slice.map(r=>r.time)), me=mean(slice.map(r=>r.errors));
-      const tr=document.createElement('tr');
-      tr.innerHTML=`<td>${nm}</td><td>${cond}</td><td>${labels[i]}</td><td>${f2(mt)}</td><td>${f2(me)}</td>`;
-      ab.appendChild(tr);
-    });
+  document.addEventListener("click",function(e){          // a click outside the task does not stop the keys
+    if(state==="typing"&&!$("scr-task").contains(e.target)) focusOn($("area"));
   });
-}
+
+  /* ---------- break ---------- */
+  var timer=0;
+  function startBreak(){
+    var end=Date.now()+(PREVIEW?0:BREAK_SECONDS*1000), half=false;
+    if(PREVIEW) skipped=true;
+    phase="break"; state="idle";
+    $("break-h").textContent=P[turn].name+": Take a 2-minute break";
+    $("break-go").setAttribute("aria-disabled","true"); $("break-say").textContent="The memory test opens in 2 minutes.";
+    function tick(){
+      var s=Math.max(0,Math.ceil((end-Date.now())/1000));
+      $("clock").textContent=Math.floor(s/60)+":"+(s%60<10?"0":"")+s%60;
+      if(s<=60&&s>0&&!half){ half=true; $("break-say").textContent="The memory test opens in 1 minute."; }
+      if(s===0){ clearInterval(timer); $("break-go").removeAttribute("aria-disabled"); $("break-say").textContent="The break is over. You can start the memory test when you are ready."; }
+    }
+    show("scr-break"); focusOn($("break-h")); clearInterval(timer); timer=setInterval(tick,250); tick();
+  }
+  $("break-go").onclick=function(){ if(!$("break-go").getAttribute("aria-disabled")) startPhase("test"); };
+
+  /* ---------- results ---------- */
+  function pick(c,ph){ return rec.filter(function(r){ return r.cond===c&&r.phase===ph; }); }
+  function mean(a){ return a.reduce(function(x,y){return x+y;},0)/a.length; }
+  function adj(r){ return r.t+r.e*PENALTY; }
+  function name(c){ return P[0].cond===c?P[0].name:P[1].name; }
+  var C=[["blocked","Blocked"],["random","Random"]], N={};
+  function results(){
+    phase="results"; state="idle";
+    C.forEach(function(c){ var a=pick(c[0],"practice"), b=pick(c[0],"test");
+      N[c[0]]={acq:mean(a.map(function(r){return r.t;})),ret:mean(b.map(adj)),raw:mean(b.map(function(r){return r.t;})),err:mean(b.map(function(r){return r.e;}))}; });
+    $("res-main").innerHTML='<table><caption>Your four times (seconds)</caption><thead><tr><th scope="col">Schedule</th><th scope="col">Acquisition mean time (practice)</th><th scope="col">Retention adjusted time (memory test)</th></tr></thead><tbody>'+
+      C.map(function(c){ return '<tr><th scope="row">'+c[1]+" <span>("+esc(name(c[0]))+")</span></th><td>"+N[c[0]].acq.toFixed(2)+"</td><td>"+N[c[0]].ret.toFixed(2)+"</td></tr>"; }).join("")+"</tbody></table>";
+    $("res-preview").hidden=!skipped;
+    chart();
+    $("res-test").innerHTML=C.map(function(c){ return '<table><caption>'+c[1]+' schedule, memory test (times in seconds)</caption><thead><tr><th scope="col">Try and sequence</th><th scope="col">Time</th><th scope="col">Wrong keys</th><th scope="col">Adjusted time</th></tr></thead><tbody>'+
+      pick(c[0],"test").map(function(r){ return '<tr><th scope="row">'+r.k+" ("+r.seq+")</th><td>"+r.t.toFixed(2)+"</td><td>"+r.e+"</td><td>"+adj(r).toFixed(2)+"</td></tr>"; }).join("")+"</tbody></table>"; }).join("");
+    $("res-prac").innerHTML='<table><caption>Average for each part of practice</caption><thead><tr><th scope="col">Schedule and tries</th><th scope="col">Average time (seconds)</th><th scope="col">Average number of wrong keys</th></tr></thead><tbody>'+
+      C.map(function(c){ var a=pick(c[0],"practice"), n=PRACTICE_EACH; return [0,1,2].map(function(i){ var s=a.slice(i*n,i*n+n);
+        return '<tr><th scope="row">'+c[1]+", tries "+(i*n+1)+" to "+(i*n+n)+"</th><td>"+mean(s.map(function(r){return r.t;})).toFixed(2)+"</td><td>"+mean(s.map(function(r){return r.e;})).toFixed(2)+"</td></tr>"; }).join(""); }).join("")+"</tbody></table>";
+    show("scr-results"); focusOn($("scr-results").querySelector("h1"));
+  }
+  function chart(){
+    var small=window.innerWidth<560, W=small?330:560, bw=small?58:76, H=300, x0=small?50:62,y0=36,y1=232,vals=[N.blocked.acq,N.random.acq,N.blocked.ret,N.random.ret],top=Math.max.apply(null,vals);
+    var step=[.25,.5,1,2,5,10,20,50,100].filter(function(s){return top/s<=5;})[0]||200, max=Math.ceil(top*1.08/step)*step, Y=function(v){return y1-(y1-y0)*v/max;};
+    var s='<defs><pattern id="hat" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"/><rect width="2.6" height="7" fill="#85570f"/></pattern></defs>';
+    for(var v=0;v<=max+1e-9;v+=step) s+='<line x1="'+x0+'" x2="'+(W-10)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+(v?"#dfe5e9":"#6f7d8a")+'"/><text x="'+(x0-8)+'" y="'+(Y(v)+5)+'" text-anchor="end" font-size="14" fill="#566574">'+(step<1?v.toFixed(step<.5?2:1):v)+"</text>";
+    s+=small?'<text x="4" y="16" font-size="14" fill="#566574">Time (seconds)</text>':'<text x="14" y="'+(y0+y1)/2+'" transform="rotate(-90 14 '+(y0+y1)/2+')" text-anchor="middle" font-size="14" fill="#566574">Time (seconds)</text>';
+    [["Practice","acq",x0+(W-10-x0)*.25],["Memory test","ret",x0+(W-10-x0)*.75]].forEach(function(g){
+      [["blocked","Blocked",-bw-5],["random","Random",5]].forEach(function(b){ var val=N[b[0]][g[1]],x=g[2]+b[2],y=Y(val);
+        s+='<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+(y1-y)+'" '+(b[0]==="blocked"?'fill="#146470"':'fill="url(#hat)" stroke="#85570f" stroke-width="2"')+'/><text x="'+(x+bw/2)+'" y="'+(y-7)+'" text-anchor="middle" font-size="15" font-weight="700" fill="#2c3e50">'+val.toFixed(2)+'</text><text x="'+(x+bw/2)+'" y="'+(y1+19)+'" text-anchor="middle" font-size="14" fill="#3d4d5c">'+b[1]+"</text>"; });
+      s+='<text x="'+g[2]+'" y="'+(y1+45)+'" text-anchor="middle" font-size="15" font-weight="700" fill="#2c3e50">'+g[0]+"</text>"; });
+    var d="Bar graph of your four times. Practice: blocked "+N.blocked.acq.toFixed(2)+" and random "+N.random.acq.toFixed(2)+" seconds. Memory test, adjusted time: blocked "+N.blocked.ret.toFixed(2)+" and random "+N.random.ret.toFixed(2)+" seconds.";
+    $("chart").innerHTML='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+d+'">'+s+"</svg>";
+    $("chart-cap").textContent="This graph shows the same four times as the table, with the adjusted times for the memory test. A shorter bar is better.";
+  }
+  $("res-copy").onclick=function(){
+    var t="Blocked schedule, acquisition mean time (practice), in seconds: "+N.blocked.acq.toFixed(2)+"\nBlocked schedule, retention adjusted time (memory test), in seconds: "+N.blocked.ret.toFixed(2)+
+          "\nRandom schedule, acquisition mean time (practice), in seconds: "+N.random.acq.toFixed(2)+"\nRandom schedule, retention adjusted time (memory test), in seconds: "+N.random.ret.toFixed(2)+(skipped?"\n(Preview: the break was skipped.)":"");
+    function no(){ $("res-status").textContent="Your browser did not copy the times. You can type them from the table."; }
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ $("res-status").textContent="Your four times were copied."; },no); else no();
+  };
+  var sure=false;
+  $("again").onclick=function(){
+    if(!sure){ sure=true; $("again").textContent="Yes, erase these results"; $("again-st").textContent="You can\u2019t undo this. Select the button again to erase your results."; return; }
+    location.reload();
+  };
+})();
 </script>
 </body>
 </html>
