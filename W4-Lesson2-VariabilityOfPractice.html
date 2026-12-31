@@ -4,7 +4,8 @@
   HLSC 4025  |  Module 4 / Lesson 2 - Variability of Practice
   Last edited: 2026-12-30 (text rewritten in the course writing style; updated
   for WCAG 2.1 AA accessibility, using the same colors, controls, and page
-  design as the Week 2 lessons)
+  design as the Week 2 lessons; screen 16, the six-class plan, was added on
+  December 30)
 ===============================================================================
 
   HOW TO EDIT THIS FILE
@@ -62,8 +63,8 @@
   EXAMPLES THAT QUIZZES USE
   -------------------------
   The Week 4 quiz questions ask about the Shea and Morgan study (screens 11 and
-  12), the three schedules (screens 10 and 14), the two hypotheses (screen 16),
-  and the factors (screen 17). The Week 4 submission also asks about the
+  12), the three schedules (screens 10 and 14), the two hypotheses (screen 17),
+  and the factors (screen 18). The Week 4 submission also asks about the
   contextual interference effect and the two hypotheses. If you change these
   parts, check the quiz questions and the submission too.
 
@@ -253,6 +254,13 @@
   .levels .lv{font-weight:700;color:var(--accent-dark)}
   .seq{font-family:Consolas,Menlo,Monaco,monospace;letter-spacing:1px;color:var(--ink)}
 
+  /* ---------- six-class practice plan ---------- */
+  .plan{table-layout:fixed;margin:16px 0 20px}
+  .plan th:first-child{width:21%}
+  .run{display:flex;flex-wrap:wrap;gap:3px}
+  .plan .cell{width:1.42rem;height:1.6rem;border-radius:5px;font-size:.9rem}
+
+
   /* ---------- knowledge check ---------- */
   .kc-card{background:var(--accent-soft);border:1px solid #cfe6ea;border-radius:var(--radius);padding:34px 38px;margin-bottom:20px}
   .kc-block{margin-top:26px}
@@ -300,7 +308,7 @@
     .statement{padding:22px 18px}.statement p{font-size:1.1rem}
     .two{grid-template-columns:1fr}
     .topbar{padding:6px 14px}.navbar{padding:10px 14px}.btn-next{padding:12px 20px}
-    .pair,.levels{grid-template-columns:1fr}.desc > div{padding:4px 10px 12px}.dt th,.dt td{padding:5px 4px;font-size:.875rem}.cmp th,.cmp td{padding:9px 8px}
+    .pair,.levels{grid-template-columns:1fr}.desc > div{padding:4px 10px 12px}.dt th,.dt td{padding:5px 4px;font-size:.875rem}.cmp th,.cmp td{padding:9px 8px}.plan th,.plan td{padding:7px 5px;font-size:.92rem}.plan .cell{width:1rem;height:1.4rem;font-size:.8rem}
   }
   @media(max-width:400px){.nav-inner{flex-wrap:wrap}.lockmsg:not([hidden]) + .endmsg + .btn-next{margin-left:auto}}
   /* very short windows (high zoom): stop the bars from covering the content */
@@ -315,7 +323,7 @@
 <header class="topbar">
   <h1 class="sr-only">Module 4, Lesson 2: Variability of Practice</h1>
   <div class="crumb">HLSC 4025 <span aria-hidden="true">&rsaquo;</span> Module 4 <span aria-hidden="true">&rsaquo;</span> <b>Lesson 2: Variability of Practice</b></div>
-  <div class="screen-count"><span class="sr-only">Page </span><span id="scNow">1</span><span aria-hidden="true"> / </span><span class="sr-only"> of </span><span id="scTot">19</span></div>
+  <div class="screen-count"><span class="sr-only">Page </span><span id="scNow">1</span><span aria-hidden="true"> / </span><span class="sr-only"> of </span><span id="scTot">20</span></div>
   <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="pfill"></div></div>
 </header>
 
@@ -669,7 +677,53 @@
     </div>
   </section>
 
-  <!-- 16 TWO HYPOTHESES (the Week 4 submission asks about these) -->
+  <!-- 16 PLANNING EXAMPLE (each letter in the table is 5 minutes; if you change a letter, change the hidden words after it too) -->
+  <section class="screen" data-screen>
+    <div class="inner">
+      <div class="card">
+        <h2>How can you organize variable practice over several days?</h2>
+        <p>Variable practice needs a schedule too. For example, imagine that you teach physical education in an elementary school. You have six 30-minute classes to teach three variations of throwing: overhand, underhand, and sidearm. How should you arrange them?</p>
+        <p>The table shows three possible plans. Each letter stands for 5 minutes of practice, and you read the letters from left to right.</p>
+        <ul class="key" role="list" aria-label="What each letter means">
+          <li><span class="cell c1">O</span>Overhand</li>
+          <li><span class="cell c2">U</span>Underhand</li>
+          <li><span class="cell c3">S</span>Sidearm</li>
+        </ul>
+        <table class="cmp plan">
+          <caption>Three plans for teaching three throws in six classes</caption>
+          <thead><tr><th scope="col">Class</th><th scope="col">Blocked plan</th><th scope="col">Serial plan</th><th scope="col">Random plan</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Class 1</th><td><span class="run" aria-hidden="true"><span class="cell c1">O</span><span class="cell c1">O</span><span class="cell c1">O</span><span class="cell c1">O</span><span class="cell c1">O</span><span class="cell c1">O</span></span><span class="sr-only">Overhand for all 30 minutes</span></td><td><span class="run" aria-hidden="true"><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span></span><span class="sr-only">Overhand, underhand, sidearm, overhand, underhand, sidearm</span></td><td><span class="run" aria-hidden="true"><span class="cell c2">U</span><span class="cell c1">O</span><span class="cell c3">S</span><span class="cell c2">U</span><span class="cell c3">S</span><span class="cell c3">S</span></span><span class="sr-only">Underhand, overhand, sidearm, underhand, sidearm, sidearm</span></td></tr>
+            <tr><th scope="row">Class 2</th><td><span class="run" aria-hidden="true"><span class="cell c1">O</span><span class="cell c1">O</span><span class="cell c1">O</span><span class="cell c1">O</span><span class="cell c1">O</span><span class="cell c1">O</span></span><span class="sr-only">Overhand for all 30 minutes</span></td><td><span class="run" aria-hidden="true"><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span></span><span class="sr-only">Overhand, underhand, sidearm, overhand, underhand, sidearm</span></td><td><span class="run" aria-hidden="true"><span class="cell c2">U</span><span class="cell c2">U</span><span class="cell c3">S</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span></span><span class="sr-only">Underhand, underhand, sidearm, overhand, underhand, sidearm</span></td></tr>
+            <tr><th scope="row">Class 3</th><td><span class="run" aria-hidden="true"><span class="cell c2">U</span><span class="cell c2">U</span><span class="cell c2">U</span><span class="cell c2">U</span><span class="cell c2">U</span><span class="cell c2">U</span></span><span class="sr-only">Underhand for all 30 minutes</span></td><td><span class="run" aria-hidden="true"><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span></span><span class="sr-only">Overhand, underhand, sidearm, overhand, underhand, sidearm</span></td><td><span class="run" aria-hidden="true"><span class="cell c2">U</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span></span><span class="sr-only">Underhand, overhand, underhand, overhand, underhand, sidearm</span></td></tr>
+            <tr><th scope="row">Class 4</th><td><span class="run" aria-hidden="true"><span class="cell c2">U</span><span class="cell c2">U</span><span class="cell c2">U</span><span class="cell c2">U</span><span class="cell c2">U</span><span class="cell c2">U</span></span><span class="sr-only">Underhand for all 30 minutes</span></td><td><span class="run" aria-hidden="true"><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span></span><span class="sr-only">Overhand, underhand, sidearm, overhand, underhand, sidearm</span></td><td><span class="run" aria-hidden="true"><span class="cell c3">S</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c2">U</span><span class="cell c1">O</span><span class="cell c1">O</span></span><span class="sr-only">Sidearm, overhand, underhand, underhand, overhand, overhand</span></td></tr>
+            <tr><th scope="row">Class 5</th><td><span class="run" aria-hidden="true"><span class="cell c3">S</span><span class="cell c3">S</span><span class="cell c3">S</span><span class="cell c3">S</span><span class="cell c3">S</span><span class="cell c3">S</span></span><span class="sr-only">Sidearm for all 30 minutes</span></td><td><span class="run" aria-hidden="true"><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span></span><span class="sr-only">Overhand, underhand, sidearm, overhand, underhand, sidearm</span></td><td><span class="run" aria-hidden="true"><span class="cell c3">S</span><span class="cell c1">O</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span><span class="cell c1">O</span></span><span class="sr-only">Sidearm, overhand, overhand, underhand, sidearm, overhand</span></td></tr>
+            <tr><th scope="row">Class 6</th><td><span class="run" aria-hidden="true"><span class="cell c3">S</span><span class="cell c3">S</span><span class="cell c3">S</span><span class="cell c3">S</span><span class="cell c3">S</span><span class="cell c3">S</span></span><span class="sr-only">Sidearm for all 30 minutes</span></td><td><span class="run" aria-hidden="true"><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span><span class="cell c1">O</span><span class="cell c2">U</span><span class="cell c3">S</span></span><span class="sr-only">Overhand, underhand, sidearm, overhand, underhand, sidearm</span></td><td><span class="run" aria-hidden="true"><span class="cell c2">U</span><span class="cell c1">O</span><span class="cell c3">S</span><span class="cell c3">S</span><span class="cell c1">O</span><span class="cell c3">S</span></span><span class="sr-only">Underhand, overhand, sidearm, sidearm, overhand, sidearm</span></td></tr>
+          </tbody>
+        </table>
+        <h3>How are the three plans different?</h3>
+        <ul class="plain">
+          <li><strong>Blocked plan:</strong> The children practice one throw for two classes in a row, and then they go on to the next throw.</li>
+          <li><strong>Serial plan:</strong> Every class includes all three throws, always in the same order.</li>
+          <li><strong>Random plan:</strong> The order has no pattern, so one class may include more of a throw than another class does. The only rule is that each throw gets the same total time.</li>
+        </ul>
+        <p>In all three plans, each throw gets 60 minutes of practice, so only the order is different. In the serial and random plans, the children practice each throw for 5 minutes at a time. Switching after every try would be possible too, but it would be hard to organize with a whole class.</p>
+        <div class="callout">
+          <h3>Which plan would you expect to work best?</h3>
+          <p>The blocked plan will probably look best during the classes, because the children rarely have to switch. However, the contextual interference effect suggests that the serial and random plans would lead to better retention and transfer.</p>
+          <p>If the children are beginners, a more blocked plan may still be a better way to start. You will read more about this choice later in the lesson.</p>
+        </div>
+        <div class="callout why">
+          <h3>What could this look like for a client?</h3>
+          <p>A therapist has to make the same choice when a client practices several variations of a skill. For example, after a stroke, a client may practice grasping a coin, a book, and a water bottle, which are different in size, shape, and weight. In six sessions, the therapist could plan two sessions for each object (blocked), use the three objects in the same order in every session (serial), or mix them without a pattern (random).</p>
+          <p>The same question comes up in other fields. For example, a patient with a knee replacement may practice walking on different surfaces, and a dancer may practice a routine at different speeds.</p>
+        </div>
+        <p class="source">Adapted from Figure 16.2 in Magill, R. A., &amp; Anderson, D. I. (2021). <em>Motor learning and control: Concepts and applications</em> (12th ed.). McGraw Hill.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 TWO HYPOTHESES (the Week 4 submission asks about these) -->
   <section class="screen" data-screen>
     <div class="inner">
       <div class="card">
@@ -693,7 +747,7 @@
     </div>
   </section>
 
-  <!-- 17 FACTORS -->
+  <!-- 18 FACTORS -->
   <section class="screen" data-screen>
     <div class="inner">
       <div class="card">
@@ -723,7 +777,7 @@
     </div>
   </section>
 
-  <!-- 18 KNOWLEDGE CHECK (gated single) -->
+  <!-- 19 KNOWLEDGE CHECK (gated single) -->
   <section class="screen" data-screen data-gate="kc" data-lock="Answer the question to continue">
     <div class="inner">
       <div class="kc-card">
@@ -742,7 +796,7 @@
     </div>
   </section>
 
-  <!-- 19 SUMMARY -->
+  <!-- 20 SUMMARY -->
   <section class="screen" data-screen>
     <div class="inner">
       <div class="card">
